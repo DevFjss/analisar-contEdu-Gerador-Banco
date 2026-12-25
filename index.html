@@ -1,0 +1,4375 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Controle & Análise Financeira - CDF</title>
+  <!-- xlsx-js-style: leitura rápida + exportação XLSX com mesclagem, cores, bordas e formatos numéricos -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-subtle: #e2e8f0;
+      --bg-hover: #f8fafc;
+      --bg-row-alt: #f8fafc;
+      --bg-row-sel: #dbeafe;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --navy-header: #0f294a;
+      --navy-group: #163b69;
+      --navy-border: #254f85;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --gold: #ffd700;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+
+      /* Cores das 3 divisões das Áreas de Análise (Tema Claro) */
+      --grp-cont-head: #1d4ed8;
+      --grp-cont-sub: #1e40af;
+      --grp-cont-cell: rgba(37, 99, 235, 0.07);
+
+      --grp-banco-head: #047857;
+      --grp-banco-sub: #065f46;
+      --grp-banco-cell: rgba(16, 185, 129, 0.08);
+
+      --grp-ger-head: #facc15;
+      --grp-ger-sub: #fde047;
+      --grp-ger-cell: transparent;
+      --grp-info-head: #334155;
+      --grp-info-sub: #475569;
+    }
+
+    html.dark {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #1e293b;
+      --bg-row-alt: #0f172a;
+      --bg-row-sel: #1e3a8a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --navy-header: #0b2240;
+      --navy-group: #13325c;
+      --navy-border: #1e467a;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --gold: #ffd700;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+      /* Cores das 3 divisões das Áreas de Análise (Tema Escuro) */
+      --grp-cont-head: #1e40af;
+      --grp-cont-sub: #1e3a8a;
+      --grp-cont-cell: rgba(59, 130, 246, 0.11);
+
+      --grp-banco-head: #065f46;
+      --grp-banco-sub: #064e3b;
+      --grp-banco-cell: rgba(16, 185, 129, 0.11);
+
+      --grp-ger-head: #facc15;
+      --grp-ger-sub: #fde047;
+      --grp-ger-cell: transparent;
+      --grp-info-head: #334155;
+      --grp-info-sub: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      font-size: 12.5px;
+    }
+
+    /* ================= SIDEBAR REDIMENSIONÁVEL E RETRÁTIL ================= */
+    #sidebar {
+      width: 265px;
+      min-width: 190px;
+      max-width: 440px;
+      background: #0a192f;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #1e293b;
+      position: relative;
+      flex-shrink: 0;
+      transition: width 0.12s ease;
+      z-index: 30;
+      user-select: none;
+    }
+
+    #sidebar.collapsed {
+      width: 54px !important;
+      min-width: 54px !important;
+    }
+
+    #sidebar.collapsed .nav-label,
+    #sidebar.collapsed .brand-text,
+    #sidebar.collapsed .sidebar-footer-text {
+      display: none;
+    }
+
+    #sidebar.collapsed .nav-btn {
+      justify-content: center;
+      padding: 10px 0;
+    }
+
+    .sidebar-header {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-bottom: 1px solid #1e293b;
+      background: #071222;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #38bdf8;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .btn-toggle-menu {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 5px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-toggle-menu:hover { background: #334155; }
+
+    .nav-list {
+      flex: 1;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover { background: #172a46; color: #ffffff; }
+    .nav-btn.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.4);
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    #sidebar.collapsed .nav-badge { display: none; }
+
+    .sidebar-footer {
+      padding: 8px 10px;
+      border-top: 1px solid #1e293b;
+      font-size: 10.5px;
+      color: #64748b;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    #sidebar-resizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 40;
+    }
+    #sidebar-resizer:hover, #sidebar-resizer.dragging {
+      background: #3b82f6;
+    }
+
+    /* ================= ÁREA PRINCIPAL ================= */
+    #main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 44px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .page-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--text-main);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s, background 0.15s;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+
+    select.sheet-select, select.page-select, select.quick-select {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--accent);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 240px;
+      cursor: pointer;
+    }
+
+    /* ================= BARRA DE DESTAQUE AMARELO E CARDS COMPACTOS ================= */
+    .summary-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 12px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .yellow-highlight {
+      background: #facc15;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid #ca8a04;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .cards-container {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .mini-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent);
+      border-radius: 5px;
+      padding: 3px 9px;
+      display: flex;
+      flex-direction: column;
+      min-width: 128px;
+    }
+    .mini-card.green { border-left-color: #10b981; }
+    .mini-card.amber { border-left-color: #f59e0b; }
+    .mini-card.red {
+      border-left-color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .mini-card.red .mini-card-value {
+      color: #ef4444;
+    }
+    .mini-card.purple { border-left-color: #8b5cf6; }
+
+    .mini-card-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+    .mini-card-value {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= LINHA ESPECÍFICA DESTACADA DE POSITIVOS (VERDE) E NEGATIVOS (VERMELHO) ================= */
+    #sign-highlight-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 7px 12px;
+      background: var(--bg-panel);
+      border-bottom: 2px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    #sign-highlight-bar.visible {
+      display: flex;
+    }
+
+    .sign-group-box {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-color);
+    }
+
+    .sign-group-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+
+    .sign-badge-pos {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      color: #10b981;
+      font-size: 15.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sign-badge-neg {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 5px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      font-size: 15.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= BARRA DE COMANDOS DAS ÁREAS DE ANÁLISE ================= */
+    .analysis-toolbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .analysis-toolbar.visible { display: flex; }
+
+    /* ================= ÁREA EXPANSIVA DE PESQUISA RÁPIDA (EM CIMA DA TABELA) ================= */
+    #quick-search-drawer {
+      display: none;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-bottom: 2px solid var(--accent);
+      flex-shrink: 0;
+      z-index: 22;
+    }
+    #quick-search-drawer.visible {
+      display: flex;
+    }
+
+    .qs-header {
+      height: 36px;
+      padding: 0 12px;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .qs-header:hover {
+      filter: brightness(1.04);
+    }
+
+    .qs-title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .qs-badge {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 10px;
+    }
+
+    .qs-body {
+      display: none;
+      flex-direction: column;
+      height: 245px;
+      min-height: 130px;
+      max-height: 60vh;
+      overflow: hidden;
+      background: var(--bg-panel);
+    }
+    #quick-search-drawer.expanded .qs-body {
+      display: flex;
+    }
+
+    .qs-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .qs-input {
+      padding: 4px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      width: 190px;
+    }
+    .qs-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .qs-summary-pills {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .qs-pill {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+    .qs-pill.pos {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: #10b981;
+      color: #10b981;
+    }
+    .qs-pill.neg {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+    .qs-pill.money {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    .qs-table-wrap {
+      flex: 1;
+      overflow: auto;
+      background: var(--bg-panel);
+    }
+
+    .qs-table {
+      width: 100%;
+      table-layout: auto;
+    }
+    .qs-table th {
+      background: #163b69;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-right: 1px solid #254f85;
+      border-bottom: 1px solid #254f85;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .qs-table td {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .qs-table.no-ctx .qs-ctx { display: none; }
+    .qs-table td.qs-estorno { color: #ef4444; font-weight: 700; }
+
+    #qs-resizer {
+      height: 5px;
+      background: transparent;
+      cursor: ns-resize;
+      width: 100%;
+      display: none;
+    }
+    #quick-search-drawer.expanded #qs-resizer {
+      display: block;
+    }
+    #qs-resizer:hover {
+      background: var(--accent);
+    }
+
+    /* ================= BARRA DE GERENCIAMENTO DE COLUNAS ================= */
+    .columns-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      gap: 8px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .col-manager-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .col-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 4px;
+      width: 290px;
+      max-height: 330px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+      z-index: 60;
+      flex-direction: column;
+    }
+    .col-dropdown.open { display: flex; }
+
+    .col-dropdown-header {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 11.5px;
+      background: var(--bg-subtle);
+    }
+
+    .col-dropdown-list {
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .col-check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11.5px;
+    }
+    .col-check-item:hover { background: var(--bg-hover); }
+
+    /* ================= TABELA PRINCIPAL ================= */
+    .table-viewport {
+      overflow-anchor: none;
+      flex: 1;
+      min-height: 140px;
+      overflow: auto;
+      background: var(--bg-panel);
+      position: relative;
+    }
+
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      table-layout: fixed;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    th.group-th {
+      background: var(--navy-group);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 5px 8px;
+      border-right: 1px solid rgba(255, 255, 255, 0.22);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+      text-align: center;
+    }
+
+    th.group-th.div-cont { background: var(--grp-cont-head); }
+    th.group-th.div-banco { background: var(--grp-banco-head); }
+    th.group-th.div-ger { background: var(--grp-ger-head); }
+
+    th.col-th {
+      background: var(--navy-header);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-right: 1px solid var(--navy-border);
+      border-bottom: 1px solid var(--navy-border);
+      position: relative;
+      user-select: none;
+      vertical-align: middle;
+    }
+
+    th.col-th.div-cont {
+      background: var(--grp-cont-sub);
+      border-right-color: rgba(255, 255, 255, 0.2);
+    }
+    th.col-th.div-banco {
+      background: var(--grp-banco-sub);
+      border-right-color: rgba(255, 255, 255, 0.2);
+    }
+    th.col-th.div-ger {
+      background: var(--grp-ger-sub);
+      border-right-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Backup / Gerador: amarelo SÓ no cabeçalho (grupo + colunas + filtro), com fonte preta.
+       As células de dados ficam sem cor, iguais às demais. */
+    th.group-th.div-ger,
+    th.col-th.div-ger {
+      background: var(--grp-ger-head) !important;
+      color: #000000 !important;
+      border-right: 1px solid rgba(0, 0, 0, 0.25) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.25) !important;
+    }
+    th.col-th.div-ger { background: var(--grp-ger-sub) !important; }
+    th.col-th.div-ger .th-title { color: #000000 !important; }
+    th.col-th.div-ger .funnel-btn {
+      color: #000000 !important;
+      background: rgba(0, 0, 0, 0.08) !important;
+      border-color: rgba(0, 0, 0, 0.35) !important;
+    }
+
+    /* Dados da unidade escolar (NTE, Município, Cód. SEC., Escola, Diretor) */
+    th.group-th.div-info { background: var(--grp-info-head); }
+    th.col-th.div-info {
+      background: var(--grp-info-sub);
+      border-right-color: rgba(255, 255, 255, 0.2);
+    }
+
+    td.div-cont { background-color: var(--grp-cont-cell) !important; }
+    td.div-banco { background-color: var(--grp-banco-cell) !important; }
+
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .th-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .funnel-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      border-radius: 4px;
+      width: 21px;
+      height: 21px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .funnel-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .funnel-btn.sort-btn { font-size: 10px; line-height: 1; font-weight: 800; margin-right: 3px; }
+    .funnel-btn.sort-btn.sort-active {
+      background: #facc15 !important;
+      border-color: #facc15 !important;
+      color: #000000 !important;
+    }
+    .th-title.sortable { cursor: pointer; }
+
+    .funnel-btn.active-filter {
+      background: var(--gold) !important;
+      border-color: #b45309 !important;
+      color: #000000 !important;
+      box-shadow: 0 0 6px rgba(255, 215, 0, 0.75);
+    }
+
+    .col-resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 5px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 5;
+    }
+    .col-resizer:hover { background: #38bdf8; }
+
+    td {
+      padding: 5px 8px;
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    tbody tr.zebra td { background: var(--bg-row-alt); }
+    tbody tr.vs-spacer td {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    tbody tr:hover td { filter: brightness(1.06); }
+    tbody tr.selected-row td { background: var(--bg-row-sel) !important; }
+
+    td.num-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    td.center-cell, th.center-cell {
+      text-align: center;
+    }
+
+    /* Código SEC repetido (mesmo código com mais de um cartão): fonte amarela */
+    td.dup-code {
+      color: #ca8a04 !important;
+      font-weight: 800 !important;
+    }
+    html.dark td.dup-code { color: #facc15 !important; }
+
+    /* Valores negativos em vermelho de destaque */
+    td.neg-value {
+      color: #ef4444 !important;
+      font-weight: 800 !important;
+    }
+
+    .diff-pos {
+      color: #10b981 !important;
+      font-weight: 800;
+    }
+    .diff-neg {
+      color: #ef4444 !important;
+      font-weight: 800;
+      background-color: rgba(239, 68, 68, 0.14) !important;
+    }
+    .diff-zero {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .sticky-check {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+    }
+    thead .sticky-check { z-index: 25; }
+    /* Checkbox fixo: fundo opaco para a rolagem horizontal passar por trás sem aparecer */
+    tbody td.sticky-check { background-color: var(--bg-panel); }
+
+    .btn-edit-row {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-edit-row:hover {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    /* ================= POPUP DE FILTRO EXATO REDIMENSIONÁVEL (FUNIL) ================= */
+    #filter-popover {
+      display: none;
+      position: fixed;
+      width: 320px;
+      height: 360px;
+      min-width: 245px;
+      min-height: 240px;
+      max-width: 92vw;
+      max-height: 85vh;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      flex-direction: column;
+      resize: both;
+      overflow: hidden;
+    }
+    #filter-popover.open { display: flex; }
+
+    .fp-header {
+      padding: 7px 10px;
+      background: var(--navy-header);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fp-title-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fp-search-box {
+      padding: 7px;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .fp-search-input {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-size: 12px;
+    }
+
+    .fp-quick-actions {
+      display: flex;
+      gap: 4px;
+      padding: 5px 7px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .fp-color-box {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 10px; border-bottom: 1px solid var(--border-color);
+    }
+    .fp-color-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .fp-color-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; cursor: pointer;
+      border: 2px solid #ca8a04; background: transparent;
+      color: #ca8a04; font-weight: 800; font-size: 11.5px;
+    }
+    html.dark .fp-color-chip { color: #facc15; border-color: #facc15; }
+    .fp-color-chip:hover { background: rgba(250, 204, 21, 0.18); }
+    .fp-color-chip.active { background: #facc15; color: #000 !important; border-color: #ca8a04; }
+    .fp-list {
+      flex: 1;
+      min-height: 80px;
+      overflow: auto;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .fp-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      padding: 3px 4px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .fp-item:hover { background: var(--bg-hover); }
+
+    .fp-item-text {
+      white-space: nowrap;
+    }
+
+    .fp-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      flex-shrink: 0;
+    }
+
+    .fp-resize-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* ================= MODAL DE EDIÇÃO ARRASTÁVEL E REDIMENSIONÁVEL ================= */
+    #edit-modal {
+      display: none;
+      position: fixed;
+      top: 90px;
+      left: calc(50% - 230px);
+      width: 460px;
+      height: 430px;
+      min-width: 310px;
+      min-height: 240px;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55);
+      z-index: 120;
+      flex-direction: column;
+      resize: both;
+      overflow: hidden;
+    }
+    #edit-modal.open { display: flex; }
+
+    .modal-drag-header {
+      padding: 8px 12px;
+      background: var(--navy-header);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: move;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .form-field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .form-field input {
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-size: 12.5px;
+    }
+
+    .modal-footer {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ================= OVERLAY DE CARREGAMENTO & RODAPÉ ================= */
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 28, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      gap: 10px;
+    }
+    #loading-overlay.open { display: flex; }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid rgba(255,255,255,0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .bottom-bar {
+      height: 32px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-state h3 {
+      font-size: 15px;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MENU LATERAL RETRÁTIL E REDIMENSIONÁVEL -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-box">
+        <span>📊</span>
+        <span class="brand-text">PAINEL FINANCEIRO CDF</span>
+      </div>
+      <button class="btn-toggle-menu" id="btn-toggle-sidebar" title="Recolher / Reexibir Menu">☰</button>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-btn active" data-tab="saldo" onclick="switchTab('saldo')">
+        <span>🏦</span>
+        <span class="nav-label">Saldo Banco Consolidado</span>
+        <span class="nav-badge" id="badge-saldo">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="receita" onclick="switchTab('receita')">
+        <span>🧾</span>
+        <span class="nav-label">ContEdu</span>
+        <span class="nav-badge" id="badge-receita">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="backup" onclick="switchTab('backup')">
+        <span>💾</span>
+        <span class="nav-label">Backup Gerador</span>
+        <span class="nav-badge" id="badge-backup">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="analise" onclick="switchTab('analise')">
+        <span>📈</span>
+        <span class="nav-label">Área Análise pela Receita ContEdu</span>
+        <span class="nav-badge" id="badge-analise">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="analise_banco" onclick="switchTab('analise_banco')">
+        <span>💳</span>
+        <span class="nav-label">Área Análise pelo Banco</span>
+        <span class="nav-badge" id="badge-analise_banco">0</span>
+      </button>
+
+      <button class="nav-btn" data-tab="analise_backup" onclick="switchTab('analise_backup')">
+        <span>🗂️</span>
+        <span class="nav-label">Área Análise pelo Backup Gerador</span>
+        <span class="nav-badge" id="badge-analise_backup">0</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="sidebar-footer-text">Arraste a borda para redimensionar</span>
+    </div>
+
+    <div id="sidebar-resizer" title="Arraste para redimensionar o menu"></div>
+  </aside>
+
+  <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
+  <div id="main-wrapper">
+
+    <!-- CABEÇALHO SUPERIOR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="page-title" id="current-tab-title">Saldo Banco Consolidado</span>
+
+        <!-- Input único de upload -->
+        <input type="file" id="file-input" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" style="display:none" />
+        <button class="btn btn-primary" id="btn-upload" onclick="document.getElementById('file-input').click()">
+          📂 Carregar Planilha
+        </button>
+
+        <!-- Seletor de abas da pasta de trabalho carregada -->
+        <div id="sheet-selector-box" style="display:none; align-items:center; gap:5px;">
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted);">Aba:</span>
+          <select id="sheet-select" class="sheet-select" onchange="onSheetChange(this.value)"></select>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn btn-success" onclick="exportCurrentTabToExcel()" title="Exportar planilha formatada para Excel">
+          📥 Exportar Excel
+        </button>
+        <button class="btn" id="btn-theme" onclick="toggleTheme()" title="Alternar Tema Claro / Escuro">
+          ☀️ Tema Claro
+        </button>
+      </div>
+    </header>
+
+    <!-- FAIXA AMARELA DE CONTAGEM + CARDS COMPACTOS -->
+    <section class="summary-strip">
+      <div class="yellow-highlight" id="yellow-count-box">
+        📌 Registros: <span id="lbl-total-count">0</span>
+      </div>
+      <div class="cards-container" id="cards-container"></div>
+    </section>
+
+    <!-- LINHA ESPECÍFICA E DESTACADA DE POSITIVOS (VERDE) E NEGATIVOS (VERMELHO) -->
+    <section id="sign-highlight-bar"></section>
+
+    <!-- BARRA DE COMANDOS DAS ÁREAS DE ANÁLISE (SOMENTE EXECUTAR TUDO) -->
+    <section class="analysis-toolbar" id="analysis-toolbar">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div id="keymode-box" style="display:flex; align-items:center; gap:5px;">
+          <label for="analysis-key-mode" style="font-size:11.5px; font-weight:700;">Montar pelo:</label>
+          <select id="analysis-key-mode" class="sheet-select" onchange="onKeyModeChange(this.value)"></select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="runCurrentAnalysis()">
+          ⚡ Executar Tudo
+        </button>
+        <label id="group-repeated-box" style="display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; cursor:pointer;"
+               title="Mantém lado a lado as linhas do mesmo Código SEC repetido (amarelo), mesmo ao classificar">
+          <input type="checkbox" id="chk-group-repeated" checked onchange="onGroupRepeatedChange(this.checked)" />
+          Juntar SEC repetido
+        </label>
+        <button class="btn btn-sm" id="btn-clear-analysis" onclick="clearAnalysisTable()" title="Limpa todas as linhas da tabela desta área (os dados das planilhas carregadas são mantidos)">
+          🗑️ Limpar Tabela
+        </button>
+        <span id="analysis-toolbar-desc" style="font-size:11px; color:var(--text-muted);">
+          Monta e atualiza a tabela consolidada abaixo a partir das abas carregadas.
+        </span>
+      </div>
+    </section>
+
+    <!-- ÁREA EXPANSIVA DE PESQUISA RÁPIDA (FICA EM CIMA DA TABELA CONSOLIDADA) -->
+    <section id="quick-search-drawer">
+      <div class="qs-header" onclick="toggleQuickSearchDrawer()">
+        <div class="qs-title-area">
+          <span id="qs-arrow">▶</span>
+          <span>🔍 Pesquisa Rápida Detalhada por Código SEC / Cartão</span>
+          <span class="qs-badge" id="qs-badge">Recolhida</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:11px; color:var(--text-muted);">Consulte todos os lançamentos detalhados sem alterar a tabela abaixo</span>
+          <button class="btn btn-sm" type="button" id="btn-toggle-qs">Expandir ▾</button>
+        </div>
+      </div>
+
+      <div class="qs-body" id="qs-body">
+        <div class="qs-controls">
+          <label id="qs-input-label" style="font-size:11.5px; font-weight:700;">Código SEC / Cartão:</label>
+          <input type="text" id="qs-code-input" class="qs-input" placeholder="Digite ou cole o código ou cartão..." />
+
+          <label style="font-size:11.5px; font-weight:700;">Buscar na aba:</label>
+          <select id="qs-source-select" class="quick-select" onchange="updateQuickSearchValueHeader()">
+            <option value="backup">Backup Gerador</option>
+            <option value="receita">ContEdu</option>
+            <option value="saldo">Saldo Banco Consolidado</option>
+          </select>
+
+          <button class="btn btn-primary btn-sm" onclick="applyQuickSearch()">
+            ✅ Aplicar
+          </button>
+          <button class="btn btn-sm" onclick="clearQuickSearch()">
+            Limpar
+          </button>
+          <button class="btn btn-success btn-sm" onclick="exportQuickSearchToExcel()" title="Exportar pesquisa rápida para Excel">
+            📥 Exportar Pesquisa
+          </button>
+
+          <div class="qs-summary-pills">
+            <span class="qs-pill" id="qs-count-pill">0 registro(s)</span>
+            <span class="qs-pill money" id="qs-sum-pill">Total: 0,00</span>
+            <span class="qs-pill pos" id="qs-pos-pill" title="Soma dos valores positivos encontrados">▲ Positivos: 0,00 (0)</span>
+            <span class="qs-pill neg" id="qs-neg-pill" title="Soma dos valores negativos encontrados (abatidos do total)">▼ Negativos: 0,00 (0)</span>
+          </div>
+        </div>
+
+        <div class="qs-table-wrap">
+          <table class="qs-table no-ctx" id="qs-table">
+            <thead>
+              <tr>
+                <th>NTE</th>
+                <th>MUNICÍPIO</th>
+                <th>CÓDIGO SEC</th>
+                <th>NOME DA ESCOLA</th>
+                <th>NOME DO DIRETOR</th>
+                <th>NÚMERO DO CARTÃO</th>
+                <th id="qs-th-valor" style="text-align:right;">VALOR BANCO</th>
+                <th>FINALIDADE</th>
+                <th class="qs-ctx">TIPO</th>
+                <th class="qs-ctx">CONTROLE</th>
+              </tr>
+            </thead>
+            <tbody id="qs-tbody">
+              <tr>
+                <td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted);">
+                  Digite o Código SEC ou Número do Cartão, escolha a aba e clique em <strong>Aplicar</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="qs-resizer" title="Arraste para ajustar a altura da pesquisa rápida"></div>
+    </section>
+
+    <!-- BARRA DE GERENCIAMENTO DE COLUNAS VISÍVEIS -->
+    <section class="columns-bar">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="col-manager-wrapper">
+          <button class="btn btn-sm" onclick="toggleColDropdown()">
+            👁️ Colunas Visíveis (<span id="lbl-vis-cols">0/0</span>) ▾
+          </button>
+          <div class="col-dropdown" id="col-dropdown">
+            <div class="col-dropdown-header">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="chk-all-cols" checked onchange="toggleAllColumns(this.checked)" />
+                Marcar / Desmarcar Todas
+              </label>
+              <button class="btn btn-sm" onclick="toggleColDropdown()">✕</button>
+            </div>
+            <div class="col-dropdown-list" id="col-dropdown-list"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-sm" onclick="clearAllFiltersCurrentTab()" id="btn-clear-filters" style="display:none;">
+          🧹 Limpar Filtros (<span id="lbl-active-filters">0</span>)
+        </button>
+
+        <span id="lbl-selected-rows" style="font-size:11.5px; font-weight:700; color:var(--accent);"></span>
+      </div>
+
+      <div style="display:none; align-items:center; gap:6px;">
+        <span style="font-size:11px; color:var(--text-muted);">Exibir:</span>
+        <select id="page-size-select" class="page-select" onchange="changePageSize(this.value)">
+          <option value="150" selected>150 linhas</option>
+          <option value="300">300 linhas</option>
+          <option value="600">600 linhas</option>
+          <option value="1500">1.500 linhas</option>
+          <option value="999999">Todas as linhas</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- VIEWPORT DA TABELA PRINCIPAL (CONTINUA INTACTA E VISÍVEL ABAIXO) -->
+    <main class="table-viewport" id="table-viewport">
+      <div class="empty-state" id="empty-state">
+        <h3>Nenhuma planilha carregada nesta aba</h3>
+        <p>Clique em <strong>"📂 Carregar Planilha"</strong> no topo para importar um arquivo (.xlsx, .xls, .xlsm, .xlsb ou .csv).</p>
+      </div>
+      <table id="data-table" style="display:none;">
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </main>
+
+    <!-- RODAPÉ DE PAGINAÇÃO -->
+    <footer class="bottom-bar">
+      <div id="footer-info">Pronto.</div>
+      <div style="display:none; align-items:center; gap:6px;">
+        <button class="btn btn-sm" id="btn-prev-page" onclick="changePage(-1)">◀ Anterior</button>
+        <span id="lbl-page-info" style="font-weight:700;">Página 1 de 1</span>
+        <button class="btn btn-sm" id="btn-next-page" onclick="changePage(1)">Próxima ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- POPOVER DE FILTRO EXATO REDIMENSIONÁVEL (FUNIL) -->
+  <div id="filter-popover">
+    <div class="fp-header">
+      <span id="fp-title" class="fp-title-text">Filtrar Coluna</span>
+      <button style="background:none;border:none;color:#fff;cursor:pointer;font-weight:700;flex-shrink:0;" onclick="closeFilterPopover()">✕</button>
+    </div>
+    <div class="fp-search-box">
+      <input type="text" id="fp-search" class="fp-search-input" placeholder="Pesquisar valor exato (Enter aplica)..." />
+    </div>
+    <div class="fp-quick-actions">
+      <button class="btn btn-sm" onclick="fpSelectAll(true)">Marcar Todos</button>
+      <button class="btn btn-sm" onclick="fpSelectAll(false)">Desmarcar</button>
+      <button class="btn btn-sm btn-danger" onclick="fpClearCurrent()">Limpar</button>
+    </div>
+    <div class="fp-color-box" id="fp-color-box" style="display:none;">
+      <span class="fp-color-label">🎨 Filtrar por cor da fonte:</span>
+      <button type="button" class="fp-color-chip" id="fp-color-yellow" onclick="fpToggleYellow()"></button>
+    </div>
+    <div class="fp-list" id="fp-list"></div>
+    <div class="fp-footer">
+      <span class="fp-resize-hint">⤢ Arraste o canto</span>
+      <div style="display:flex; gap:5px;">
+        <button class="btn btn-sm" onclick="closeFilterPopover()">Cancelar</button>
+        <button class="btn btn-sm btn-primary" onclick="fpApply()">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE EDIÇÃO ARRASTÁVEL E REDIMENSIONÁVEL -->
+  <div id="edit-modal">
+    <div class="modal-drag-header" id="edit-modal-header">
+      <span>✏️ Editar Registro</span>
+      <button style="background:none;border:none;color:#fff;cursor:pointer;font-size:14px;" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body" id="edit-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeEditModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEditModal()">💾 Salvar Alterações</button>
+    </div>
+  </div>
+
+  <!-- OVERLAY DE CARREGAMENTO -->
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <span id="loading-text">Processando planilha...</span>
+  </div>
+
+  <script>
+    /* ============================================================================
+       ESTADO GLOBAL E CONFIGURAÇÃO DAS ABAS
+       ============================================================================ */
+    const TAB_META = {
+      saldo:         { title: 'Saldo Banco Consolidado',           keyHeader: 'NTE' },
+      receita:       { title: 'ContEdu',                           keyHeader: 'TERRITORIO' },
+      backup:        { title: 'Backup Gerador',                    keyHeader: 'NTE' },
+      analise:       { title: 'Área Análise pela Receita ContEdu', keyHeader: null },
+      analise_banco: { title: 'Área Análise pelo Banco',           keyHeader: null },
+      analise_backup: { title: 'Área Análise pelo Backup Gerador', keyHeader: null }
+    };
+
+    const CODE_COL_CANDIDATES = {
+      saldo:   ['Código SEC', 'CODIGO SEC', 'CÓD. SEC.', 'COD. SEC.'],
+      receita: ['Cód. Sec.', 'COD. SEC.', 'COD. SEC', 'COD SEC.', 'COD SEC', 'Código SEC'],
+      backup:  ['Código SEC', 'CODIGO SEC', 'Cód. Sec.', 'COD. SEC.', 'COD. SEC', 'COD SEC']
+    };
+
+    const CARD_COL_CANDIDATES = ['CARTAO', 'CARTÃO', 'NUMERO DO CARTAO', 'NÚMERO DO CARTÃO', 'NUM CARTAO', 'N CARTAO'];
+
+    // Colunas fixas no início de todas as Áreas de Análise (empurram os dados para a direita)
+    const INFO_GROUP = 'DADOS DA UNIDADE ESCOLAR';
+    const INFO_COLUMNS = [
+      { key: 'info_nte',      label: 'NTE',             group: INFO_GROUP, divClass: 'div-info', type: 'text', width: 75 },
+      { key: 'info_mun',      label: 'MUNICÍPIO',       group: INFO_GROUP, divClass: 'div-info', type: 'text', width: 160 },
+      { key: 'info_cod',      label: 'CÓD. SEC.',       group: INFO_GROUP, divClass: 'div-info', type: 'text', width: 115 },
+      { key: 'info_escola',   label: 'UNIDADE ESCOLAR', group: INFO_GROUP, divClass: 'div-info', type: 'text', width: 300 },
+      { key: 'info_diretor',  label: 'DIRETOR',         group: INFO_GROUP, divClass: 'div-info', type: 'text', width: 220 }
+    ];
+
+    // Colunas da Área Análise pela Receita ContEdu
+    const ANALISE_COLUMNS_DATA = [
+      { key: 'cod_sec',    label: 'CÓD. SEC.',                             group: 'DADOS PELO CÓD. SEC. CONTEDU', divClass: 'div-cont',  type: 'text',  width: 145 },
+      { key: 'cont_valor', label: 'VALOR',                                 group: 'DADOS PELO CÓD. SEC. CONTEDU', divClass: 'div-cont',  type: 'money', width: 145 },
+      { key: 'cont_qtd',   label: 'QUANTIDADE',                            group: 'DADOS PELO CÓD. SEC. CONTEDU', divClass: 'div-cont',  type: 'int',   width: 115 },
+      { key: 'banco_imp',  label: 'VALOR IMPLANTADO',                      group: 'BANCO',                                   divClass: 'div-banco', type: 'money', width: 155 },
+      { key: 'banco_diff', label: 'DIFERENÇA BANCO / CONTEDU',            group: 'BANCO',                                   divClass: 'div-banco', type: 'diff',  width: 215 },
+      { key: 'ger_valor',  label: 'VALOR',                                 group: 'DADOS PELO CÓDIGO SEC BACKUP / GERADOR',  divClass: 'div-ger',   type: 'money', width: 145 },
+      { key: 'ger_qtd',    label: 'QUANTIDADE',                            group: 'DADOS PELO CÓDIGO SEC BACKUP / GERADOR',  divClass: 'div-ger',   type: 'int',   width: 115 },
+      { key: 'ger_diff',   label: 'DIFERENÇA BACKUP / GERADOR / CONTEDU', group: 'DADOS PELO CÓDIGO SEC BACKUP / GERADOR',  divClass: 'div-ger',   type: 'diff',  width: 255 }
+    ];
+    const ANALISE_COLUMNS = INFO_COLUMNS.concat(ANALISE_COLUMNS_DATA);
+
+    // Opções da lista de validação (o que forma a 1ª coluna de cada Área de Análise)
+    const KEY_MODES = {
+      cartao: { label: 'Cartão',     colKey: 'cartao',  colLabel: 'CARTÃO' },
+      sec:    { label: 'Código SEC', colKey: 'cod_sec', colLabel: 'CÓD. SEC.' }
+    };
+    const ANALYSIS_KEY_MODE_OPTIONS = {
+      analise:        ['sec'],            // ContEdu só tem Código SEC (não tem cartão)
+      analise_banco:  ['cartao', 'sec'],
+      analise_backup: ['cartao', 'sec']
+    };
+
+    // Área Análise pelo Banco: Banco (destaque) -> ContEdu -> Backup / Gerador
+    function buildBancoColumns(mode) {
+      const isCard = mode === 'cartao';
+      const k = KEY_MODES[mode];
+      const gB = isCard ? 'BANCO (POR CARTÃO)'  : 'BANCO (POR CÓD. SEC.)';
+      const gC = isCard ? 'CONTEDU (VINCULADO PELO CÓD. SEC DO CARTÃO)' : 'CONTEDU (PELO CÓD. SEC.)';
+      const gG = isCard ? 'DADOS BACKUP / GERADOR' : 'DADOS BACKUP / GERADOR (PELO CÓD. SEC.)';
+      return INFO_COLUMNS.concat([
+        { key: k.colKey,    label: k.colLabel,                   group: gB, divClass: 'div-banco', type: 'text',  width: 165 },
+        { key: 'banco_imp', label: 'VALOR IMPLANTADO',            group: gB, divClass: 'div-banco', type: 'money', width: 155 },
+        { key: 'banco_qtd', label: 'QUANTIDADE',                  group: gB, divClass: 'div-banco', type: 'int',   width: 115 },
+        { key: 'cont_valor', label: 'VALOR',                      group: gC, divClass: 'div-cont',  type: 'money', width: 155 },
+        { key: 'cont_diff',  label: 'DIFERENÇA CONTEDU / BANCO',  group: gC, divClass: 'div-cont',  type: 'diff',  width: 215 },
+        { key: 'ger_valor',  label: 'VALOR',                      group: gG, divClass: 'div-ger',   type: 'money', width: 145 },
+        { key: 'ger_qtd',    label: 'QUANTIDADE',                 group: gG, divClass: 'div-ger',   type: 'int',   width: 115 },
+        { key: 'ger_diff',   label: 'DIFERENÇA BACKUP / BANCO',   group: gG, divClass: 'div-ger',   type: 'diff',  width: 225 }
+      ]);
+    }
+
+    // Área Análise pelo Backup Gerador: Backup / Gerador (destaque) -> ContEdu -> Banco
+    function buildBackupColumns(mode) {
+      const isCard = mode === 'cartao';
+      const k = KEY_MODES[mode];
+      const gG = isCard ? 'BACKUP / GERADOR (POR CARTÃO)' : 'BACKUP / GERADOR (POR CÓD. SEC.)';
+      const gC = isCard ? 'CONTEDU (VINCULADO PELO CÓD. SEC DO CARTÃO)' : 'CONTEDU (PELO CÓD. SEC.)';
+      const gB = isCard ? 'BANCO (POR CARTÃO)' : 'BANCO (PELO CÓD. SEC.)';
+      return INFO_COLUMNS.concat([
+        { key: k.colKey,    label: k.colLabel,                    group: gG, divClass: 'div-ger',   type: 'text',  width: 165 },
+        { key: 'ger_valor', label: 'VALOR',                        group: gG, divClass: 'div-ger',   type: 'money', width: 145 },
+        { key: 'ger_qtd',   label: 'QUANTIDADE',                   group: gG, divClass: 'div-ger',   type: 'int',   width: 115 },
+        { key: 'ger_total', label: isCard ? 'TOTAL DO CARTÃO' : 'TOTAL DO CÓD. SEC.', group: gG, divClass: 'div-ger', type: 'money', width: 160 },
+        { key: 'cont_valor', label: 'VALOR',                       group: gC, divClass: 'div-cont',  type: 'money', width: 145 },
+        { key: 'cont_qtd',   label: 'QUANTIDADE',                  group: gC, divClass: 'div-cont',  type: 'int',   width: 115 },
+        { key: 'cont_diff',  label: 'DIFERENÇA CONTEDU / BACKUP',  group: gC, divClass: 'div-cont',  type: 'diff',  width: 225 },
+        { key: 'banco_imp',  label: 'VALOR IMPLANTADO',            group: gB, divClass: 'div-banco', type: 'money', width: 155 },
+        { key: 'banco_qtd',  label: 'QUANTIDADE',                  group: gB, divClass: 'div-banco', type: 'int',   width: 115 },
+        { key: 'banco_diff', label: 'DIFERENÇA BANCO / BACKUP',    group: gB, divClass: 'div-banco', type: 'diff',  width: 215 }
+      ]);
+    }
+
+    function getAnalysisColsMeta(tabKey) {
+      if (tabKey === 'analise_banco')  return buildBancoColumns(state.keyMode.analise_banco);
+      if (tabKey === 'analise_backup') return buildBackupColumns(state.keyMode.analise_backup);
+      return ANALISE_COLUMNS;
+    }
+
+    function isAnalysisTab(tabKey) {
+      return tabKey === 'analise' || tabKey === 'analise_banco' || tabKey === 'analise_backup';
+    }
+
+    function createEmptyTabState() {
+      return {
+        workbook: null,
+        fileData: null,
+        sheetNames: [],
+        activeSheet: '',
+        headers: [],
+        colKeys: [],
+        colWidths: {},
+        visibleCols: {},
+        rows: [],
+        filteredRows: [],
+        filters: {},
+        selectedIds: new Set(),
+        page: 1,
+        pageSize: 150
+      };
+    }
+
+    const state = {
+      activeTab: 'saldo',
+      // O que forma a 1ª coluna de cada Área de Análise ('cartao' ou 'sec')
+      keyMode: { analise: 'sec', analise_banco: 'cartao', analise_backup: 'sec' },
+      // Junta, nas Áreas de Análise, as linhas com o mesmo Código SEC repetido (marcado em amarelo)
+      groupRepeated: true,
+      quickSearchResults: [],
+      quickSearchValorLabel: 'VALOR BANCO',
+      tabs: {
+        saldo:         createEmptyTabState(),
+        receita:       createEmptyTabState(),
+        backup:        createEmptyTabState(),
+        analise:       createEmptyTabState(),
+        analise_banco: createEmptyTabState(),
+        analise_backup: createEmptyTabState()
+      }
+    };
+
+    // (Re)monta cabeçalhos e colunas de uma Área de Análise conforme a opção escolhida na lista de validação
+    function configureAnalysisTab(tabKey) {
+      const t = state.tabs[tabKey];
+      const cols = getAnalysisColsMeta(tabKey);
+      const oldWidths = t.colWidths || {};
+      const oldVis = t.visibleCols || {};
+      t.headers = cols.map(c => c.label);
+      t.colKeys = cols.map(c => c.key);
+      t.colWidths = {};
+      t.visibleCols = {};
+      cols.forEach(c => {
+        t.colWidths[c.key] = oldWidths[c.key] || c.width;
+        t.visibleCols[c.key] = oldVis[c.key] !== false;
+      });
+    }
+    ['analise', 'analise_banco', 'analise_backup'].forEach(configureAnalysisTab);
+
+    /* ============================================================================
+       UTILITÁRIOS DE NORMALIZAÇÃO, NÚMEROS E FORMATAÇÃO BRASIL
+       ============================================================================ */
+    function normStr(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toUpperCase();
+    }
+
+    function normHeaderKey(val) {
+      return normStr(val)
+        .replace(/\./g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeCodeKey(val) {
+      if (val === null || val === undefined) return '';
+      let s = String(val).trim();
+      if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, '');
+      return s.toUpperCase();
+    }
+
+    function parsePtNumber(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim();
+      if (!s) return 0;
+      s = s.replace(/R\$/gi, '').replace(/\s+/g, '').replace(/\u2212/g, '-');
+      let neg = false;
+      if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }   // (100,00)
+      if (/-$/.test(s)) { neg = true; s = s.slice(0, -1); }           // 100,00-
+      if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      const n = parseFloat(s);
+      if (isNaN(n)) return 0;
+      return neg ? -Math.abs(n) : n;
+    }
+
+    // Texto que parece um valor em dinheiro (aceita sinal "-" antes ou depois, e parênteses)
+    function looksLikeMoneyString(v) {
+      const t = String(v).trim().replace(/R\$/gi, '').replace(/\s+/g, '').replace(/\u2212/g, '-');
+      return /^[-+]?[\d.,]+$/.test(t) || /^\([\d.,]+\)$/.test(t) || /^[\d.,]+-$/.test(t);
+    }
+
+    function formatBRL(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatInt(num) {
+      const n = Math.round(Number(num) || 0);
+      return n.toLocaleString('pt-BR');
+    }
+
+    function isMoneyColumnName(headerName) {
+      const n = normStr(headerName);
+      return (
+        n.includes('VALOR') ||
+        n.includes('IMPLANTADO') ||
+        n.includes('DISPONIVEL') ||
+        n.includes('DESPESA') ||
+        n.includes('SALDO') ||
+        n.includes('TOTAL') ||
+        n.includes('DIFERENCA') ||
+        n.includes('CREDITO') ||
+        n.includes('DEBITO')
+      );
+    }
+
+    function formatCellDisplay(tabKey, colKey, headerName, rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+      if (rawVal === '#N/D') return '#N/D';
+      if (isAnalysisTab(tabKey)) {
+        const meta = getAnalysisColsMeta(tabKey).find(c => c.key === colKey);
+        if (meta && (meta.type === 'money' || meta.type === 'diff')) return formatBRL(rawVal);
+        if (meta && meta.type === 'int') return formatInt(rawVal);
+        return String(rawVal);
+      }
+      if (typeof rawVal === 'number' && isMoneyColumnName(headerName)) {
+        return formatBRL(rawVal);
+      }
+      return String(rawVal);
+    }
+
+    function showLoading(msg) {
+      document.getElementById('loading-text').textContent = msg || 'Processando...';
+      document.getElementById('loading-overlay').classList.add('open');
+    }
+    function hideLoading() {
+      document.getElementById('loading-overlay').classList.remove('open');
+    }
+
+    /* ============================================================================
+       TEMA CLARO / ESCURO & MENU LATERAL RETRÁTIL / REDIMENSIONÁVEL
+       ============================================================================ */
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('btn-theme').textContent = isDark ? '☀️ Tema Claro' : '🌙 Tema Escuro';
+    }
+
+    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    });
+
+    (function initSidebarResizer() {
+      const sidebar = document.getElementById('sidebar');
+      const resizer = document.getElementById('sidebar-resizer');
+      let isResizing = false;
+
+      resizer.addEventListener('mousedown', (e) => {
+        if (sidebar.classList.contains('collapsed')) return;
+        isResizing = true;
+        resizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isResizing) return;
+        const newWidth = Math.min(440, Math.max(190, e.clientX));
+        sidebar.style.width = newWidth + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isResizing) return;
+        isResizing = false;
+        resizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+      });
+    })();
+
+    /* ============================================================================
+       NAVEGAÇÃO ENTRE ABAS DO PAINEL
+       ============================================================================ */
+    function switchTab(tabKey) {
+      closeFilterPopover();
+      document.getElementById('col-dropdown').classList.remove('open');
+
+      state.activeTab = tabKey;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabKey);
+      });
+
+      document.getElementById('current-tab-title').textContent = TAB_META[tabKey].title;
+
+      const isAnalise = isAnalysisTab(tabKey);
+      document.getElementById('btn-upload').style.display = isAnalise ? 'none' : 'inline-flex';
+      document.getElementById('analysis-toolbar').classList.toggle('visible', isAnalise);
+      document.getElementById('quick-search-drawer').classList.toggle('visible', isAnalise);
+      document.getElementById('sign-highlight-bar').classList.toggle('visible', isAnalise);
+
+      if (tabKey === 'analise_banco') {
+        document.getElementById('analysis-toolbar-desc').textContent =
+          'Escolha na lista se a 1ª coluna é o Cartão ou o Código SEC do Saldo Banco Consolidado e cruza com ContEdu e Backup / Gerador.';
+        document.getElementById('qs-input-label').textContent = 'Cartão / Cód. SEC:';
+      } else if (tabKey === 'analise') {
+        document.getElementById('analysis-toolbar-desc').textContent =
+          'Carrega os Códigos SEC únicos da Receita ContEdu e cruza com Saldo Banco Consolidado e Backup / Gerador.';
+        document.getElementById('qs-input-label').textContent = 'Código SEC:';
+      } else if (tabKey === 'analise_backup') {
+        document.getElementById('analysis-toolbar-desc').textContent =
+          'Escolha na lista se a 1ª coluna é o Cartão ou o Código SEC do Backup / Gerador e cruza com ContEdu e Saldo Banco Consolidado.';
+        document.getElementById('qs-input-label').textContent = 'Cartão / Cód. SEC:';
+      }
+      if (isAnalise) syncKeyModeControl(tabKey);
+
+      const t = state.tabs[tabKey];
+      const sheetBox = document.getElementById('sheet-selector-box');
+      if (!isAnalise && t.sheetNames && t.sheetNames.length > 0) {
+        const sel = document.getElementById('sheet-select');
+        sel.innerHTML = t.sheetNames.map(name =>
+          `<option value="${escapeHtml(name)}" ${name === t.activeSheet ? 'selected' : ''}>${escapeHtml(name)}</option>`
+        ).join('');
+        sheetBox.style.display = 'inline-flex';
+      } else {
+        sheetBox.style.display = 'none';
+      }
+
+      renderActiveTab();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================================
+       LEITURA ASSÍNCRONA E ANTI-TRAVAMENTO DE PLANILHAS (XLSX, XLS, XLSM, XLSB, CSV)
+       ============================================================================ */
+    // Opções de leitura enxutas (sem textos formatados, estilos etc.) para gastar o mínimo de memória
+    function xlsxReadOptions(extra) {
+      return Object.assign({
+        type: 'array',
+        dense: true,
+        cellDates: true,
+        cellNF: false,
+        cellHTML: false,
+        cellText: false
+      }, extra || {});
+    }
+
+    function setLoadingText(msg) {
+      document.getElementById('loading-text').textContent = msg;
+    }
+    const uiTick = () => new Promise(res => setTimeout(res, 25));
+
+    // Lê UMA aba direto dos bytes do arquivo, monta a tabela e descarta o restante da memória.
+    // (Antes o arquivo inteiro, com todas as abas, ficava carregado na memória do navegador.)
+    function loadSheetFromBytes(tabKey, sheetName) {
+      const t = state.tabs[tabKey];
+      const wb = XLSX.read(t.fileData, xlsxReadOptions({ sheets: sheetName }));
+      t.workbook = wb;
+      try {
+        loadWorksheetIntoTab(tabKey, sheetName);
+      } finally {
+        t.workbook = null;
+      }
+    }
+
+    document.getElementById('file-input').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const targetTab = state.activeTab;
+      if (isAnalysisTab(targetTab)) return;
+
+      showLoading(`Abrindo "${file.name}"...`);
+
+      setTimeout(() => {
+        const reader = new FileReader();
+        reader.onload = async function(evt) {
+          try {
+            const t = state.tabs[targetTab];
+            const data = new Uint8Array(evt.target.result);
+            t.fileData = data;
+            t.workbook = null;
+
+            setLoadingText('Lendo a lista de abas da planilha...');
+            await uiTick();
+            const names = (XLSX.read(data, { type: 'array', bookSheets: true }).SheetNames) || [];
+            t.sheetNames = names;
+
+            if (names.length === 0) {
+              hideLoading();
+              alert('Nenhuma aba encontrada nesta planilha.');
+              return;
+            }
+
+            // Escolhe a aba certa lendo só as primeiras linhas de cada uma
+            const keyWord = TAB_META[targetTab].keyHeader;
+            let bestSheet = names[0];
+            if (keyWord && names.length > 1) {
+              for (const sName of names) {
+                setLoadingText(`Procurando a aba correta ("${sName}")...`);
+                await uiTick();
+                const probe = XLSX.read(data, xlsxReadOptions({ sheets: sName, sheetRows: 80 }));
+                if (sheetContainsKeyword(probe.Sheets[sName], keyWord)) {
+                  bestSheet = sName;
+                  break;
+                }
+              }
+            }
+
+            setLoadingText(`Lendo a aba "${bestSheet}"...`);
+            await uiTick();
+            loadSheetFromBytes(targetTab, bestSheet);
+
+            setLoadingText('Montando a tabela...');
+            await uiTick();
+            if (state.activeTab === targetTab) {
+              switchTab(targetTab);
+            }
+          } catch (err) {
+            console.error(err);
+            const tooBig = err && (err instanceof RangeError || /string length|memory/i.test(String(err.message)));
+            alert(tooBig
+              ? 'A planilha é grande demais para ser lida de uma vez pelo navegador. Abra no Excel, copie só os dados para uma planilha nova, salve em .xlsx e tente de novo.'
+              : 'Erro ao ler a planilha: ' + err.message);
+          } finally {
+            hideLoading();
+            e.target.value = '';
+          }
+        };
+        reader.onerror = function() {
+          hideLoading();
+          alert('Falha ao abrir o arquivo selecionado.');
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      }, 40);
+    });
+
+    function sheetContainsKeyword(ws, keyword) {
+      if (!ws || !ws['!ref']) return false;
+      trimWorksheetRange(ws);
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const maxR = Math.min(range.e.r, 45);
+      const maxC = Math.min(range.e.c, 45);
+      const rows = XLSX.utils.sheet_to_json(ws, {
+        header: 1,
+        range: { s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } },
+        defval: ''
+      });
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < rows[r].length; c++) {
+          if (normStr(rows[r][c]) === keyword) return true;
+        }
+      }
+      return false;
+    }
+
+    function onSheetChange(sheetName) {
+      const tabKey = state.activeTab;
+      if (!sheetName || isAnalysisTab(tabKey)) return;
+      if (!state.tabs[tabKey].fileData) return;
+      showLoading(`Carregando aba "${sheetName}"...`);
+      setTimeout(() => {
+        try {
+          loadSheetFromBytes(tabKey, sheetName);
+          renderActiveTab();
+        } finally {
+          hideLoading();
+        }
+      }, 30);
+    }
+
+    // Planilhas com formatação "esticada" (ex.: A1:XFD1048576) declaram um intervalo gigante mesmo com poucos dados.
+    // Ao converter, o navegador tentava criar milhões de células vazias e estourava a memória ("Out of Memory").
+    // Aqui o intervalo é reduzido para a área que realmente tem dados.
+    function trimWorksheetRange(ws) {
+      if (!ws || !ws['!ref'] || ws.__trimmed) return;
+      const orig = XLSX.utils.decode_range(ws['!ref']);
+      let maxR = -1, maxC = -1;
+      const hasValue = (cell) => cell && cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== '';
+
+      const dense = ws['!data'] || (Array.isArray(ws) ? ws : null);
+      if (dense) {
+        for (let r = 0; r < dense.length; r++) {
+          const row = dense[r];
+          if (!row) continue;
+          let rowMaxC = -1;
+          row.forEach((cell, c) => { if (c > rowMaxC && hasValue(cell)) rowMaxC = c; });
+          if (rowMaxC >= 0) {
+            maxR = r;
+            if (rowMaxC > maxC) maxC = rowMaxC;
+          }
+        }
+      } else {
+        Object.keys(ws).forEach(k => {
+          if (k[0] === '!') return;
+          if (!hasValue(ws[k])) return;
+          const a = XLSX.utils.decode_cell(k);
+          if (a.r > maxR) maxR = a.r;
+          if (a.c > maxC) maxC = a.c;
+        });
+      }
+
+      if (maxR < 0 || maxC < 0) { maxR = 0; maxC = 0; }
+      const newRange = {
+        s: { r: Math.min(orig.s.r, 0), c: Math.min(orig.s.c, 0) },
+        e: { r: Math.min(orig.e.r, maxR), c: Math.min(orig.e.c, maxC) }
+      };
+      ws['!ref'] = XLSX.utils.encode_range(newRange);
+      try { Object.defineProperty(ws, '__trimmed', { value: true, enumerable: false }); } catch (e) {}
+    }
+
+    function loadWorksheetIntoTab(tabKey, sheetName) {
+      const t = state.tabs[tabKey];
+      const ws = t.workbook.Sheets[sheetName];
+      t.activeSheet = sheetName;
+      trimWorksheetRange(ws);
+
+      const range = ws && ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : null;
+      const denseData = ws ? (ws['!data'] || (Array.isArray(ws) ? ws : null)) : null;
+
+      // Lê a célula direto da planilha (sem criar uma matriz gigante em memória)
+      const getVal = (r, c) => {
+        let cell;
+        if (denseData) {
+          const row = denseData[r];
+          cell = row ? row[c] : undefined;
+        } else {
+          cell = ws[XLSX.utils.encode_cell({ r, c })];
+        }
+        if (!cell || cell.t === 'z' || cell.t === 'e') return '';
+        const v = cell.v;
+        return (v === null || v === undefined) ? '' : v;
+      };
+
+      const keyWord = TAB_META[tabKey].keyHeader;
+      let headerRowIdx = -1;
+
+      if (range) {
+        if (keyWord) {
+          for (let r = 0; r <= Math.min(range.e.r, 79) && headerRowIdx === -1; r++) {
+            for (let c = 0; c <= range.e.c; c++) {
+              if (normStr(getVal(r, c)) === keyWord) { headerRowIdx = r; break; }
+            }
+          }
+        }
+        if (headerRowIdx === -1) {
+          for (let r = 0; r <= range.e.r && headerRowIdx === -1; r++) {
+            for (let c = 0; c <= range.e.c; c++) {
+              if (String(getVal(r, c)).trim() !== '') { headerRowIdx = r; break; }
+            }
+          }
+        }
+      }
+
+      if (headerRowIdx === -1) {
+        t.headers = [];
+        t.colKeys = [];
+        t.rows = [];
+        t.filteredRows = [];
+        updateBadges();
+        return;
+      }
+
+      const headers = [];
+      const colKeys = [];
+      const colIndices = [];
+
+      for (let c = 0; c <= range.e.c; c++) {
+        const name = String(getVal(headerRowIdx, c) ?? '').trim();
+        if (!name) continue;
+        headers.push(name);
+        colKeys.push('col_' + c);
+        colIndices.push(c);
+      }
+
+      const rows = [];
+      let idCounter = 1;
+
+      for (let r = headerRowIdx + 1; r <= range.e.r; r++) {
+        let hasData = false;
+        const rowObj = { _id: idCounter++ };
+
+        for (let i = 0; i < colIndices.length; i++) {
+          const k = colKeys[i];
+          const hName = headers[i];
+          let val = getVal(r, colIndices[i]);
+
+          if (val instanceof Date) {
+            val = val.toLocaleDateString('pt-BR');
+          }
+
+          if (val !== '') hasData = true;
+
+          if (typeof val === 'string' && val.trim() !== '' && isMoneyColumnName(hName)) {
+            const parsed = parsePtNumber(val);
+            if (!isNaN(parsed) && looksLikeMoneyString(val)) {
+              val = parsed;
+            }
+          }
+
+          rowObj[k] = val;
+        }
+
+        if (hasData) rows.push(rowObj);
+      }
+
+      t.headers = headers;
+      t.colKeys = colKeys;
+      t.rows = rows;
+      t.filters = {};
+      t.selectedIds = new Set();
+      t.page = 1;
+      t.colWidths = {};
+      t.visibleCols = {};
+
+      colKeys.forEach((k, idx) => {
+        const len = headers[idx].length;
+        t.colWidths[k] = Math.min(260, Math.max(105, len * 9 + 46));
+        t.visibleCols[k] = true;
+      });
+
+      applyFilters(tabKey);
+      updateBadges();
+    }
+
+    function updateBadges() {
+      ['saldo', 'receita', 'backup', 'analise', 'analise_banco', 'analise_backup'].forEach(k => {
+        const el = document.getElementById('badge-' + k);
+        if (el) el.textContent = state.tabs[k].rows.length.toLocaleString('pt-BR');
+      });
+    }
+
+    /* ============================================================================
+       ÁREAS DE ANÁLISE — CONSOLIDAÇÃO COMPLETA (BOTÃO EXECUTAR TUDO)
+       ============================================================================ */
+    function findColumnKeyByNames(tabState, candidates) {
+      const exactLower = candidates.map(c => c.trim().toLowerCase());
+      for (let i = 0; i < tabState.headers.length; i++) {
+        if (exactLower.includes(tabState.headers[i].trim().toLowerCase())) {
+          return tabState.colKeys[i];
+        }
+      }
+
+      const normCandidates = candidates.map(normHeaderKey);
+      for (let i = 0; i < tabState.headers.length; i++) {
+        if (normCandidates.includes(normHeaderKey(tabState.headers[i]))) {
+          return tabState.colKeys[i];
+        }
+      }
+
+      for (let i = 0; i < tabState.headers.length; i++) {
+        const h = normHeaderKey(tabState.headers[i]);
+        if (normCandidates.some(c => h.includes(c))) {
+          return tabState.colKeys[i];
+        }
+      }
+      return null;
+    }
+
+    function runCurrentAnalysis() {
+      if (state.activeTab === 'analise_banco')  return runBancoAnalysis();
+      if (state.activeTab === 'analise_backup') return runBackupAnalysis();
+      return runContEduAnalysis();
+    }
+
+    // Marca os Códigos SEC que aparecem em mais de uma linha da tabela (ex.: mesmo código com 2 cartões diferentes).
+    // A contagem usa a tabela inteira, então a marcação não muda quando você aplica filtros.
+    function normCombo(v) {
+      return String(v ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+    function markRepeatedCodes(tabKey) {
+      const t = state.tabs[tabKey];
+      const sets = new Map();
+      t.rows.forEach((r, i) => {
+        const c = String(r.info_cod ?? '').trim();
+        if (!c) return;
+        let st = sets.get(c);
+        if (!st) { st = new Set(); sets.set(c, st); }
+        if (tabKey === 'analise_backup') {
+          // Backup: cada combinação ÚNICA de Diretor + Cartão dentro do mesmo Código SEC conta 1
+          st.add(normCombo(r.info_diretor) + '|' + normCombo(r._card));
+        } else {
+          st.add(r._card !== undefined ? String(r._card) : 'linha' + i);
+        }
+      });
+      t.dupCodes = new Map(
+        Array.from(sets.entries()).filter(([, st]) => st.size > 1).map(([c, st]) => [c, st.size])
+      );
+    }
+
+    // ---- Lista de validação "Montar pelo: Cartão / Código SEC" ----
+    // Limpa a tabela consolidada da Área de Análise atual (não mexe nas planilhas carregadas)
+    function clearAnalysisTable() {
+      const tabKey = state.activeTab;
+      if (!isAnalysisTab(tabKey)) return;
+      const t = state.tabs[tabKey];
+      if (t.rows.length === 0) return;
+      if (!confirm('Limpar a tabela "' + TAB_META[tabKey].title + '"?\n\nAs planilhas carregadas continuam salvas; para montar de novo, clique em "Executar Tudo".')) return;
+      t.rows = [];
+      t.filteredRows = [];
+      t.filters = {};
+      t.selectedIds = new Set();
+      t.page = 1;
+      updateBadges();
+      renderActiveTab();
+    }
+
+    function syncKeyModeControl(tabKey) {
+      const sel = document.getElementById('analysis-key-mode');
+      const opts = ANALYSIS_KEY_MODE_OPTIONS[tabKey] || ['sec'];
+      const cur = state.keyMode[tabKey];
+      sel.innerHTML = opts.map(m =>
+        `<option value="${m}" ${m === cur ? 'selected' : ''}>${KEY_MODES[m].label}</option>`
+      ).join('');
+      sel.disabled = opts.length < 2;
+      sel.title = opts.length < 2
+        ? 'A ContEdu só possui Código SEC (não tem cartão).'
+        : 'Escolha o código que forma a 1ª coluna (coluna de destaque) da tabela.';
+    }
+
+    function onKeyModeChange(newMode) {
+      const tabKey = state.activeTab;
+      if (!isAnalysisTab(tabKey)) return;
+      const prevMode = state.keyMode[tabKey];
+      if (newMode === prevMode) return;
+
+      const t = state.tabs[tabKey];
+      const hadRows = t.rows.length > 0;
+      const applyMode = (mode) => {
+        state.keyMode[tabKey] = mode;
+        configureAnalysisTab(tabKey);
+        t.rows = [];
+        t.filteredRows = [];
+        t.filters = {};
+        t.selectedIds = new Set();
+        t.page = 1;
+        t.sort = null;
+      };
+
+      applyMode(newMode);
+      if (hadRows) {
+        // Já havia tabela montada: remonta automaticamente com a nova opção.
+        // Se a planilha não tiver a coluna necessária, volta para a opção anterior.
+        const ok = runCurrentAnalysis();
+        if (ok === false) {
+          applyMode(prevMode);
+          runCurrentAnalysis();
+        }
+      }
+      syncKeyModeControl(tabKey);
+      updateBadges();
+      renderActiveTab();
+    }
+
+    // ---- Índices de cada fonte de dados (agrupados por Cartão e por Código SEC) ----
+    function addToIndex(map, key, display, val, linkedKey) {
+      let e = map.get(key);
+      if (!e) {
+        e = { display, sum: 0, count: 0, links: new Set(), counts: new Map() };
+        map.set(key, e);
+      }
+      e.sum += val;
+      e.count += 1;
+      if (linkedKey) {
+        e.links.add(linkedKey);
+        e.counts.set(linkedKey, (e.counts.get(linkedKey) || 0) + 1);
+      }
+    }
+
+    // Código SEC "principal" de um cartão: o que mais aparece nas linhas desse cartão
+    // (em caso de empate, o primeiro que apareceu). Devolve '' se não houver código.
+    function primaryCodeOf(entry) {
+      if (!entry || !entry.counts) return '';
+      let best = '', bestN = 0;
+      entry.counts.forEach((n, code) => { if (n > bestN) { best = code; bestN = n; } });
+      return best;
+    }
+
+    // Diretório de dados da unidade escolar (NTE, município, escola, diretor), montado a partir das 3 abas.
+    // Preenche cada campo com o primeiro valor encontrado: Saldo Banco, depois Backup, depois ContEdu.
+    const UNIT_FIELD_CANDIDATES = {
+      nte:     ['NTE'],
+      mun:     ['MUNICIPIO', 'MUNICÍPIO'],
+      escola:  ['NOME DA ESCOLA', 'INSTITUIÇÃO', 'INSTITUICAO', 'UNIDADE ESCOLAR', 'NOME DA UNIDADE', 'ESCOLA'],
+      diretor: ['NOME DO DIRETOR', 'DIRETOR', 'NOME DO PORTADOR', 'PORTADOR']
+    };
+
+    function buildUnitDirectory() {
+      const dir = { byCode: new Map(), byCard: new Map() };
+      const merge = (map, key, vals, rawCode) => {
+        let e = map.get(key);
+        if (!e) { e = { nte: '', mun: '', escola: '', diretor: '', code: '' }; map.set(key, e); }
+        ['nte', 'mun', 'escola', 'diretor'].forEach(f => { if (!e[f] && vals[f]) e[f] = vals[f]; });
+        if (!e.code && rawCode) e.code = rawCode;
+        if (vals.diretor) {
+          if (!e.dirs) e.dirs = new Set();
+          e.dirs.add(vals.diretor);
+        }
+      };
+      [
+        ['saldo',   CODE_COL_CANDIDATES.saldo],
+        ['backup',  CODE_COL_CANDIDATES.backup],
+        ['receita', CODE_COL_CANDIDATES.receita]
+      ].forEach(([tabKey, codeCands]) => {
+        const tab = state.tabs[tabKey];
+        if (!tab.rows.length) return;
+        const kCode = findColumnKeyByNames(tab, codeCands);
+        const kCard = tabKey === 'receita' ? null : findColumnKeyByNames(tab, CARD_COL_CANDIDATES);
+        const kf = {};
+        Object.keys(UNIT_FIELD_CANDIDATES).forEach(f => { kf[f] = findColumnKeyByNames(tab, UNIT_FIELD_CANDIDATES[f]); });
+        if (!kf.nte && !kf.mun && !kf.escola && !kf.diretor) return;
+        tab.rows.forEach(r => {
+          const rawCode = kCode ? String(r[kCode] ?? '').trim() : '';
+          const code = normalizeCodeKey(rawCode);
+          const card = kCard ? normalizeCodeKey(r[kCard]) : '';
+          if (!code && !card) return;
+          const vals = {};
+          Object.keys(kf).forEach(f => { vals[f] = kf[f] ? String(r[kf[f]] ?? '').trim() : ''; });
+          if (code) merge(dir.byCode, code, vals, rawCode);
+          if (card) merge(dir.byCard, card, vals, rawCode);
+        });
+      });
+      return dir;
+    }
+
+    // Devolve as 5 colunas de informação de uma linha de análise (pelos Códigos SEC e/ou pelo cartão)
+    function lookupUnitInfo(dir, codesSet, cardKey) {
+      const out = { info_nte: '', info_mun: '', info_cod: '', info_escola: '', info_diretor: '' };
+      const labels = [];
+      const fill = (e) => {
+        if (!out.info_nte && e.nte) out.info_nte = e.nte;
+        if (!out.info_mun && e.mun) out.info_mun = e.mun;
+        if (!out.info_escola && e.escola) out.info_escola = e.escola;
+      };
+      const dirSet = new Set();   // todos os portadores / diretores que pertencem ao(s) código(s)
+      codesSet.forEach(c => {
+        const e = dir.byCode.get(c);
+        if (e) {
+          fill(e);
+          if (e.code && !labels.includes(e.code)) labels.push(e.code);
+          if (e.dirs) e.dirs.forEach(d => dirSet.add(d));
+        }
+      });
+      if (cardKey && !labels.length) {
+        const e = dir.byCard.get(cardKey);
+        if (e) { fill(e); if (e.code) labels.push(e.code); }
+      }
+      out.info_cod = labels.join(' / ');
+
+      // Diretor / portador: se a linha é de um cartão, vale o portador DESSE cartão.
+      // Sem cartão (análise pelo Código SEC), traz todos os portadores que pertencem ao código.
+      let diretor = '';
+      if (cardKey) {
+        const ce = dir.byCard.get(cardKey);
+        if (ce && ce.diretor) diretor = ce.diretor;
+      }
+      if (!diretor && dirSet.size) diretor = Array.from(dirSet).join(' / ');
+      out.info_diretor = diretor;
+      return out;
+    }
+
+    function indexBanco() {
+      const saldo = state.tabs.saldo;
+      const idx = { ready: saldo.rows.length > 0, cardCol: null, codCol: null, impCol: null, byCard: new Map(), byCode: new Map() };
+      if (!idx.ready) return idx;
+      idx.cardCol = findColumnKeyByNames(saldo, CARD_COL_CANDIDATES);
+      idx.codCol  = findColumnKeyByNames(saldo, CODE_COL_CANDIDATES.saldo);
+      idx.impCol  = findColumnKeyByNames(saldo, ['VALOR IMPLANTADO', 'IMPLANTADO']);
+      saldo.rows.forEach(r => {
+        const val = idx.impCol ? parsePtNumber(r[idx.impCol]) : 0;
+        const rawCard = idx.cardCol ? String(r[idx.cardCol] ?? '').trim() : '';
+        const rawCode = idx.codCol  ? String(r[idx.codCol]  ?? '').trim() : '';
+        const cardKey = normalizeCodeKey(rawCard);
+        const codeKey = normalizeCodeKey(rawCode);
+        if (cardKey) addToIndex(idx.byCard, cardKey, rawCard, val, codeKey);
+        if (codeKey) addToIndex(idx.byCode, codeKey, rawCode, val, cardKey);
+      });
+      return idx;
+    }
+
+    // ContEdu: quando a coluna TIPO traz "Estorno", o valor é ABATIDO (entra negativo na soma)
+    function isEstornoTipo(v) {
+      return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().includes('ESTORN');
+    }
+    function contEduSignedValue(r, valCol, tipoCol) {
+      if (!valCol) return 0;
+      const v = parsePtNumber(r[valCol]);
+      return (tipoCol && isEstornoTipo(r[tipoCol])) ? -Math.abs(v) : v;
+    }
+
+    function indexContEdu() {
+      const rec = state.tabs.receita;
+      const idx = { ready: rec.rows.length > 0, codCol: null, valCol: null, byCode: new Map() };
+      if (!idx.ready) return idx;
+      idx.codCol = findColumnKeyByNames(rec, CODE_COL_CANDIDATES.receita);
+      idx.valCol = findColumnKeyByNames(rec, ['VALOR']);
+      idx.tipoCol = findColumnKeyByNames(rec, ['TIPO']);
+      if (!idx.codCol) return idx;
+      rec.rows.forEach(r => {
+        const rawCode = String(r[idx.codCol] ?? '').trim();
+        const codeKey = normalizeCodeKey(rawCode);
+        if (!codeKey) return;
+        addToIndex(idx.byCode, codeKey, rawCode, contEduSignedValue(r, idx.valCol, idx.tipoCol), null);
+      });
+      return idx;
+    }
+
+    function indexBackup() {
+      const bkp = state.tabs.backup;
+      const idx = { ready: bkp.rows.length > 0, cardCol: null, codCol: null, valCol: null, byCard: new Map(), byCode: new Map() };
+      if (!idx.ready) return idx;
+      idx.cardCol = findColumnKeyByNames(bkp, CARD_COL_CANDIDATES);
+      idx.codCol  = findColumnKeyByNames(bkp, CODE_COL_CANDIDATES.backup);
+      idx.valCol  = findColumnKeyByNames(bkp, ['VALOR BANCO', 'VALOR']);
+      bkp.rows.forEach(r => {
+        const val = idx.valCol ? parsePtNumber(r[idx.valCol]) : 0;
+        const rawCard = idx.cardCol ? String(r[idx.cardCol] ?? '').trim() : '';
+        const rawCode = idx.codCol  ? String(r[idx.codCol]  ?? '').trim() : '';
+        const cardKey = normalizeCodeKey(rawCard);
+        const codeKey = normalizeCodeKey(rawCode);
+        if (cardKey) addToIndex(idx.byCard, cardKey, rawCard, val, codeKey);
+        if (codeKey) addToIndex(idx.byCode, codeKey, rawCode, val, cardKey);
+      });
+      return idx;
+    }
+
+    // Soma (valor e quantidade) de um conjunto de Códigos SEC dentro de um índice por código
+    function sumOverCodes(byCodeMap, codesSet) {
+      const out = { has: false, sum: 0, count: 0 };
+      codesSet.forEach(c => {
+        const e = byCodeMap.get(c);
+        if (e) { out.has = true; out.sum += e.sum; out.count += e.count; }
+      });
+      return out;
+    }
+
+    // 1) Área Análise pela Receita ContEdu (baseada no Cód. Sec. da ContEdu)
+    function runContEduAnalysis() {
+      const rec = state.tabs.receita;
+      if (rec.rows.length === 0) {
+        alert('Carregue primeiro a planilha na aba "ContEdu".');
+        return;
+      }
+
+      const codRecCol = findColumnKeyByNames(rec, CODE_COL_CANDIDATES.receita);
+      const valRecCol = findColumnKeyByNames(rec, ['VALOR']);
+      const tipoRecCol = findColumnKeyByNames(rec, ['TIPO']);
+      if (!codRecCol) {
+        alert('Não foi encontrada a coluna "Cód. Sec." na aba ContEdu.');
+        return;
+      }
+
+      const uniqueMap = new Map();
+      const recSumMap = new Map();
+      const recCountMap = new Map();
+
+      rec.rows.forEach(r => {
+        const rawCode = String(r[codRecCol] ?? '').trim();
+        const k = normalizeCodeKey(rawCode);
+        if (!k) return;
+        if (!uniqueMap.has(k)) uniqueMap.set(k, rawCode);
+        if (valRecCol) recSumMap.set(k, (recSumMap.get(k) || 0) + contEduSignedValue(r, valRecCol, tipoRecCol));
+        recCountMap.set(k, (recCountMap.get(k) || 0) + 1);
+      });
+
+      const saldo = state.tabs.saldo;
+      const bancoImpMap = new Map();
+      if (saldo.rows.length > 0) {
+        const codSaldoCol = findColumnKeyByNames(saldo, CODE_COL_CANDIDATES.saldo);
+        const impSaldoCol = findColumnKeyByNames(saldo, ['VALOR IMPLANTADO', 'IMPLANTADO']);
+        if (codSaldoCol && impSaldoCol) {
+          saldo.rows.forEach(r => {
+            const k = normalizeCodeKey(r[codSaldoCol]);
+            if (!k) return;
+            bancoImpMap.set(k, (bancoImpMap.get(k) || 0) + parsePtNumber(r[impSaldoCol]));
+          });
+        }
+      }
+
+      const bkp = state.tabs.backup;
+      const gerSumMap = new Map();
+      const gerCountMap = new Map();
+      if (bkp.rows.length > 0) {
+        const codBkpCol = findColumnKeyByNames(bkp, CODE_COL_CANDIDATES.backup);
+        const valBkpCol = findColumnKeyByNames(bkp, ['VALOR BANCO', 'VALOR']);
+        if (codBkpCol) {
+          bkp.rows.forEach(r => {
+            const k = normalizeCodeKey(r[codBkpCol]);
+            if (!k) return;
+            if (valBkpCol) gerSumMap.set(k, (gerSumMap.get(k) || 0) + parsePtNumber(r[valBkpCol]));
+            gerCountMap.set(k, (gerCountMap.get(k) || 0) + 1);
+          });
+        }
+      }
+
+      const an = state.tabs.analise;
+      const dir = buildUnitDirectory();
+      let id = 1;
+      an.rows = Array.from(uniqueMap.entries()).map(([normCode, codeDisplay]) => {
+        const cVal = recSumMap.get(normCode) || 0;
+        const cQtd = recCountMap.get(normCode) || 0;
+        const hasBanco = bancoImpMap.has(normCode);
+        const bImp = hasBanco ? bancoImpMap.get(normCode) : null;
+        const gVal = gerSumMap.get(normCode) || 0;
+        const gQtd = gerCountMap.get(normCode) || 0;
+
+        return {
+          _id: id++,
+          ...lookupUnitInfo(dir, new Set([normCode]), ''),
+          cod_sec: codeDisplay,
+          cont_valor: cVal,
+          cont_qtd: cQtd,
+          banco_imp: hasBanco ? bImp : '#N/D',
+          banco_diff: hasBanco ? (bImp - cVal) : '',
+          ger_valor: gVal,
+          ger_qtd: gQtd,
+          ger_diff: gVal - cVal
+        };
+      });
+
+      an.filters = {};
+      an.selectedIds = new Set();
+      an.page = 1;
+      applyFilters('analise');
+      updateBadges();
+      renderActiveTab();
+    }
+
+    // 2) Área Análise pelo Banco: 1ª coluna = Cartão ou Código SEC do Saldo Banco Consolidado
+    function runBancoAnalysis() {
+      const mode = state.keyMode.analise_banco;
+      const bnc = indexBanco();
+      if (!bnc.ready) {
+        alert('Carregue primeiro a planilha na aba "Saldo Banco Consolidado".');
+        return false;
+      }
+      if (mode === 'cartao' && !bnc.cardCol) {
+        alert('Não foi encontrada a coluna de Cartão (ex.: "Cartão" ou "Número do Cartão") na aba Saldo Banco Consolidado.');
+        return false;
+      }
+      if (mode === 'sec' && !bnc.codCol) {
+        alert('Não foi encontrada a coluna "Código SEC" na aba Saldo Banco Consolidado.');
+        return false;
+      }
+
+      const cont = indexContEdu();
+      const bkp = indexBackup();
+      const dir = buildUnitDirectory();
+      const keyCol = KEY_MODES[mode].colKey;
+      const source = mode === 'cartao' ? bnc.byCard : bnc.byCode;
+
+      let id = 1;
+      const an = state.tabs.analise_banco;
+      an.rows = Array.from(source.entries()).map(([key, e]) => {
+        // Códigos SEC ligados à linha: pelo cartão (vários possíveis) ou o próprio código
+        const codes = mode === 'cartao' ? e.links : new Set([key]);
+        // Colunas de informação (NTE, município, escola, diretor): UM só código por cartão
+        const pCode = mode === 'cartao' ? primaryCodeOf(e) : key;
+        const infoCodes = new Set(pCode ? [pCode] : []);
+        const c = sumOverCodes(cont.byCode, codes);
+
+        let gVal = 0, gQtd = 0;
+        if (mode === 'cartao' && bkp.cardCol && bkp.byCard.has(key)) {
+          const g = bkp.byCard.get(key);
+          gVal = g.sum; gQtd = g.count;
+        } else {
+          const g = sumOverCodes(bkp.byCode, codes);
+          gVal = g.sum; gQtd = g.count;
+        }
+
+        const row = {
+          _id: id++,
+          banco_imp: e.sum,
+          banco_qtd: e.count,
+          cont_valor: c.has ? c.sum : '#N/D',
+          cont_diff: c.has ? (c.sum - e.sum) : '',
+          ger_valor: gVal,
+          ger_qtd: gQtd,
+          ger_diff: gVal - e.sum
+        };
+        Object.assign(row, lookupUnitInfo(dir, infoCodes, mode === 'cartao' ? key : ''));
+        row[keyCol] = e.display;
+        return row;
+      });
+
+      an.filters = {};
+      an.selectedIds = new Set();
+      an.page = 1;
+      markRepeatedCodes('analise_banco');
+      applyFilters('analise_banco');
+      updateBadges();
+      renderActiveTab();
+      return true;
+    }
+
+    // 3) Área Análise pelo Backup Gerador: UMA LINHA PARA CADA REGISTRO do Backup (traz tudo que encontrar,
+    //    sem agrupar nem juntar nomes). ContEdu e Banco se repetem nas linhas da mesma chave (Cartão ou Cód. SEC).
+    function runBackupAnalysis() {
+      const mode = state.keyMode.analise_backup;
+      const bkp = indexBackup();
+      if (!bkp.ready) {
+        alert('Carregue primeiro a planilha na aba "Backup Gerador".');
+        return false;
+      }
+      if (mode === 'cartao' && !bkp.cardCol) {
+        alert('Não foi encontrada a coluna de Cartão (ex.: "Cartão" ou "Número do Cartão") na aba Backup Gerador. Escolha "Código SEC" na lista.');
+        return false;
+      }
+      if (mode === 'sec' && !bkp.codCol) {
+        alert('Não foi encontrada a coluna "Código SEC" na aba Backup Gerador.');
+        return false;
+      }
+
+      const cont = indexContEdu();
+      const bnc = indexBanco();
+      const dir = buildUnitDirectory();
+      const bkpTab = state.tabs.backup;
+      const keyCol = KEY_MODES[mode].colKey;
+      const totals = mode === 'cartao' ? bkp.byCard : bkp.byCode;
+
+      // colunas de unidade do próprio Backup (NTE, município, escola, diretor / portador)
+      const kf = {};
+      Object.keys(UNIT_FIELD_CANDIDATES).forEach(f => { kf[f] = findColumnKeyByNames(bkpTab, UNIT_FIELD_CANDIDATES[f]); });
+      const own = (r, f) => (kf[f] ? String(r[kf[f]] ?? '').trim() : '');
+
+      // ContEdu e Banco são calculados uma vez por chave e repetidos nas linhas dela
+      const keyCache = new Map();
+      const resolveKey = (key, e) => {
+        let x = keyCache.get(key);
+        if (x) return x;
+        let codes, b;
+        if (mode === 'cartao') {
+          const bEntry = bnc.byCard.get(key);
+          codes = e.links.size > 0 ? e.links : (bEntry ? bEntry.links : new Set());
+          b = bEntry ? { has: true, sum: bEntry.sum, count: bEntry.count } : { has: false, sum: 0, count: 0 };
+        } else {
+          codes = new Set([key]);
+          const bEntry = bnc.byCode.get(key);
+          b = bEntry ? { has: true, sum: bEntry.sum, count: bEntry.count } : { has: false, sum: 0, count: 0 };
+        }
+        x = { c: sumOverCodes(cont.byCode, codes), b };
+        keyCache.set(key, x);
+        return x;
+      };
+
+      let id = 1;
+      const an = state.tabs.analise_backup;
+      const out = [];
+      // Combinação única: Código SEC + Diretor + Cartão. Iguais viram 1 linha (soma valor e quantidade);
+      // mesmo Código SEC com Diretor ou Cartão diferente gera uma linha para cada combinação.
+      const comboMap = new Map();
+      bkpTab.rows.forEach(r => {
+        const rawCard = bkp.cardCol ? String(r[bkp.cardCol] ?? '').trim() : '';
+        const rawCode = bkp.codCol ? String(r[bkp.codCol] ?? '').trim() : '';
+        const cardKey = normalizeCodeKey(rawCard);
+        const codeKey = normalizeCodeKey(rawCode);
+        const key = mode === 'cartao' ? cardKey : codeKey;
+        if (!key) return;
+
+        const e = totals.get(key);
+        const { c, b } = resolveKey(key, e);
+        const val = bkp.valCol ? parsePtNumber(r[bkp.valCol]) : 0;
+
+        // dados da unidade: os do próprio registro; o que faltar é completado pelo Código SEC / Cartão
+        const fb = lookupUnitInfo(dir, codeKey ? new Set([codeKey]) : new Set(), cardKey);
+
+        const diretorRow = own(r, 'diretor') || fb.info_diretor;
+        const comboKey = normCombo(codeKey) + '||' + normCombo(diretorRow) + '||' + normCombo(cardKey);
+        const prev = comboMap.get(comboKey);
+        if (prev) {
+          prev.ger_valor += val;
+          prev.ger_qtd += 1;
+          return;
+        }
+
+        const row = {
+          _id: id++,
+          _card: rawCard,
+          _key: key,
+          info_nte:     own(r, 'nte')     || fb.info_nte,
+          info_mun:     own(r, 'mun')     || fb.info_mun,
+          info_cod:     rawCode           || fb.info_cod,
+          info_escola:  own(r, 'escola')  || fb.info_escola,
+          info_diretor: own(r, 'diretor') || fb.info_diretor,
+          ger_valor: val,
+          ger_qtd: 1,
+          ger_total: e.sum,
+          cont_valor: c.has ? c.sum : '#N/D',
+          cont_qtd: c.has ? c.count : '#N/D',
+          cont_diff: c.has ? (c.sum - e.sum) : '',
+          banco_imp: b.has ? b.sum : '#N/D',
+          banco_qtd: b.has ? b.count : '#N/D',
+          banco_diff: b.has ? (b.sum - e.sum) : ''
+        };
+        row[keyCol] = mode === 'cartao' ? rawCard : rawCode;
+        comboMap.set(comboKey, row);
+        out.push(row);
+      });
+      an.rows = out;
+
+      an.filters = {};
+      an.selectedIds = new Set();
+      an.page = 1;
+      markRepeatedCodes('analise_backup');
+      applyFilters('analise_backup');
+      updateBadges();
+      renderActiveTab();
+      return true;
+    }
+
+    /* ============================================================================
+       ÁREA EXPANSIVA DE PESQUISA RÁPIDA (NO TOPO DAS ÁREAS DE ANÁLISE)
+       ============================================================================ */
+    function toggleQuickSearchDrawer(forceExpand) {
+      const drawer = document.getElementById('quick-search-drawer');
+      const isExpanded = typeof forceExpand === 'boolean'
+        ? forceExpand
+        : !drawer.classList.contains('expanded');
+
+      drawer.classList.toggle('expanded', isExpanded);
+      document.getElementById('qs-arrow').textContent = isExpanded ? '▼' : '▶';
+      document.getElementById('qs-badge').textContent = isExpanded ? 'Expandida' : 'Recolhida';
+      document.getElementById('btn-toggle-qs').textContent = isExpanded ? 'Recolher ▲' : 'Expandir ▾';
+
+      if (isExpanded) {
+        setTimeout(() => document.getElementById('qs-code-input').focus(), 30);
+      }
+    }
+
+    function updateQuickSearchValueHeader() {
+      const sourceTabKey = document.getElementById('qs-source-select').value;
+      const thValor = document.getElementById('qs-th-valor');
+      // TIPO e CONTROLE só aparecem quando a pesquisa é na aba ContEdu
+      document.getElementById('qs-table').classList.toggle('no-ctx', sourceTabKey !== 'receita');
+      if (sourceTabKey === 'saldo') {
+        thValor.textContent = 'VALOR IMPLANTADO';
+        state.quickSearchValorLabel = 'VALOR IMPLANTADO';
+      } else {
+        thValor.textContent = 'VALOR BANCO';
+        state.quickSearchValorLabel = 'VALOR BANCO';
+      }
+    }
+
+    function sendCodeToQuickSearch(codeStr) {
+      const cleanCode = String(codeStr ?? '').trim();
+      if (!cleanCode) return;
+      document.getElementById('qs-code-input').value = cleanCode;
+      if (state.activeTab === 'analise_banco') {
+        document.getElementById('qs-source-select').value = 'saldo';
+      } else if (state.activeTab === 'analise_backup') {
+        document.getElementById('qs-source-select').value = 'backup';
+      }
+      toggleQuickSearchDrawer(true);
+      applyQuickSearch();
+    }
+
+    function setQsSignPills(posSum, posN, negSum, negN) {
+      document.getElementById('qs-pos-pill').textContent = `▲ Positivos: ${formatBRL(posSum)} (${formatInt(posN)})`;
+      document.getElementById('qs-neg-pill').textContent = `▼ Negativos: ${formatBRL(negSum)} (${formatInt(negN)})`;
+    }
+
+    function applyQuickSearch() {
+      updateQuickSearchValueHeader();
+
+      const rawQuery = document.getElementById('qs-code-input').value.trim();
+      const targetQuery = normalizeCodeKey(rawQuery);
+      const sourceTabKey = document.getElementById('qs-source-select').value;
+      const srcTab = state.tabs[sourceTabKey];
+      const tbody = document.getElementById('qs-tbody');
+
+      if (!targetQuery) {
+        state.quickSearchResults = [];
+        document.getElementById('qs-count-pill').textContent = '0 registro(s)';
+        document.getElementById('qs-sum-pill').textContent = 'Total: 0,00';
+        setQsSignPills(0, 0, 0, 0);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted);">
+              Digite ou cole um Código SEC ou Número do Cartão acima e clique em <strong>Aplicar</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      if (!srcTab || srcTab.rows.length === 0) {
+        state.quickSearchResults = [];
+        document.getElementById('qs-count-pill').textContent = '0 registro(s)';
+        document.getElementById('qs-sum-pill').textContent = 'Total: 0,00';
+        setQsSignPills(0, 0, 0, 0);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:18px; color:#f59e0b; font-weight:600;">
+              A aba "${escapeHtml(TAB_META[sourceTabKey].title)}" ainda não possui planilha carregada.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const kNte     = findColumnKeyByNames(srcTab, ['NTE']);
+      const kMun     = findColumnKeyByNames(srcTab, ['MUNICIPIO', 'MUNICÍPIO']);
+      const kCod     = findColumnKeyByNames(srcTab, CODE_COL_CANDIDATES[sourceTabKey]);
+      const kEscola  = findColumnKeyByNames(srcTab, ['NOME DA ESCOLA', 'INSTITUIÇÃO', 'INSTITUICAO', 'UNIDADE ESCOLAR', 'NOME DA UNIDADE', 'ESCOLA']);
+      const kDiretor = findColumnKeyByNames(srcTab, ['NOME DO DIRETOR', 'DIRETOR', 'NOME DO PORTADOR', 'PORTADOR']);
+      const kCartao  = findColumnKeyByNames(srcTab, CARD_COL_CANDIDATES);
+      const kTipo     = sourceTabKey === 'receita' ? findColumnKeyByNames(srcTab, ['TIPO']) : null;
+      const kControle = sourceTabKey === 'receita' ? findColumnKeyByNames(srcTab, ['CONTROLE']) : null;
+      const kFinalid = findColumnKeyByNames(srcTab, ['FINALIDADE', 'HISTORICO', 'HISTÓRICO', 'DESCRICAO', 'DESCRIÇÃO', 'PROGRAMA']);
+
+      const kValor = sourceTabKey === 'saldo'
+        ? findColumnKeyByNames(srcTab, ['VALOR IMPLANTADO', 'IMPLANTADO'])
+        : findColumnKeyByNames(srcTab, ['VALOR BANCO', 'VALOR', 'VALOR IMPLANTADO']);
+
+      if (!kCod && !kCartao) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:18px; color:#ef4444; font-weight:600;">
+              Coluna de Código SEC ou Cartão não encontrada na aba "${escapeHtml(TAB_META[sourceTabKey].title)}".
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // Caso o usuário pesquise por um Cartão numa aba que só tem Cód. SEC (ex.: ContEdu), resolve o Cód. SEC pelo Saldo Banco
+      const resolvedCodesFromCard = new Set();
+      if (state.tabs.saldo.rows.length > 0) {
+        const sCardCol = findColumnKeyByNames(state.tabs.saldo, CARD_COL_CANDIDATES);
+        const sCodCol  = findColumnKeyByNames(state.tabs.saldo, CODE_COL_CANDIDATES.saldo);
+        if (sCardCol && sCodCol) {
+          state.tabs.saldo.rows.forEach(sr => {
+            if (normalizeCodeKey(sr[sCardCol]) === targetQuery) {
+              const sc = normalizeCodeKey(sr[sCodCol]);
+              if (sc) resolvedCodesFromCard.add(sc);
+            }
+          });
+        }
+      }
+
+      const matches = [];
+      let totalSum = 0;
+      let posSum = 0, negSum = 0, posN = 0, negN = 0;
+
+      for (let i = 0; i < srcTab.rows.length; i++) {
+        const r = srcTab.rows[i];
+        const rowCode = kCod ? normalizeCodeKey(r[kCod]) : '';
+        const rowCard = kCartao ? normalizeCodeKey(r[kCartao]) : '';
+
+        const isMatch =
+          (rowCode && rowCode === targetQuery) ||
+          (rowCard && rowCard === targetQuery) ||
+          (!kCartao && rowCode && resolvedCodesFromCard.has(rowCode));
+
+        if (isMatch) {
+          let valNum = kValor ? parsePtNumber(r[kValor]) : 0;
+          // ContEdu: TIPO = Estorno => o valor é abatido da soma
+          const estorno = Boolean(kTipo) && isEstornoTipo(r[kTipo]);
+          if (estorno) valNum = -Math.abs(valNum);
+          totalSum += valNum;           // negativos entram abatendo o total
+          if (valNum < -0.0001) { negSum += valNum; negN++; }
+          else if (valNum > 0.0001) { posSum += valNum; posN++; }
+          matches.push({
+            nte:        kNte ? String(r[kNte] ?? '') : '',
+            municipio:  kMun ? String(r[kMun] ?? '') : '',
+            codigo_sec: kCod ? String(r[kCod] ?? '') : '',
+            escola:     kEscola ? String(r[kEscola] ?? '') : '',
+            diretor:    kDiretor ? String(r[kDiretor] ?? '') : '',
+            cartao:     kCartao ? String(r[kCartao] ?? '') : '',
+            valor_num:  valNum,
+            finalidade: kFinalid ? String(r[kFinalid] ?? '') : '',
+            tipo:       kTipo ? String(r[kTipo] ?? '') : '',
+            controle:   kControle ? String(r[kControle] ?? '') : '',
+            estorno
+          });
+        }
+      }
+
+      state.quickSearchResults = matches;
+      document.getElementById('qs-count-pill').textContent =
+        `${matches.length.toLocaleString('pt-BR')} registro(s)`;
+      document.getElementById('qs-sum-pill').textContent =
+        `Total: ${formatBRL(totalSum)}`;
+      setQsSignPills(posSum, posN, negSum, negN);
+
+      if (matches.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted);">
+              Nenhum lançamento encontrado para <strong>"${escapeHtml(rawQuery)}"</strong> na aba <strong>${escapeHtml(TAB_META[sourceTabKey].title)}</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = matches.map(m => `
+        <tr>
+          <td>${escapeHtml(m.nte)}</td>
+          <td>${escapeHtml(m.municipio)}</td>
+          <td style="font-weight:700;">${escapeHtml(m.codigo_sec)}</td>
+          <td title="${escapeHtml(m.escola)}">${escapeHtml(m.escola)}</td>
+          <td title="${escapeHtml(m.diretor)}">${escapeHtml(m.diretor)}</td>
+          <td>${escapeHtml(m.cartao)}</td>
+          <td class="num-cell ${(m.estorno || m.valor_num < -0.0001) ? 'qs-estorno' : ''}" style="font-weight:700;">${formatBRL(m.valor_num)}</td>
+          <td title="${escapeHtml(m.finalidade)}">${escapeHtml(m.finalidade)}</td>
+          <td class="qs-ctx ${m.estorno ? 'qs-estorno' : ''}">${escapeHtml(m.tipo)}</td>
+          <td class="qs-ctx">${escapeHtml(m.controle)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearQuickSearch() {
+      document.getElementById('qs-code-input').value = '';
+      applyQuickSearch();
+    }
+
+    function exportQuickSearchToExcel() {
+      if (!state.quickSearchResults || state.quickSearchResults.length === 0) {
+        alert('Não há dados na pesquisa rápida para exportar.');
+        return;
+      }
+      const codeVal = document.getElementById('qs-code-input').value.trim() || 'Pesquisa';
+      const valColTitle = state.quickSearchValorLabel || 'VALOR BANCO';
+
+      const isContEdu = document.getElementById('qs-source-select').value === 'receita';
+      const rows = state.quickSearchResults.map(m => ({
+        'NTE': m.nte,
+        'MUNICÍPIO': m.municipio,
+        'CÓDIGO SEC': m.codigo_sec,
+        'NOME DA ESCOLA': m.escola,
+        'NOME DO DIRETOR': m.diretor,
+        'NÚMERO DO CARTÃO': m.cartao,
+        [valColTitle]: m.valor_num,
+        'FINALIDADE': m.finalidade,
+        ...(isContEdu ? { 'TIPO': m.tipo, 'CONTROLE': m.controle } : {})
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Pesquisa_Rapida');
+      XLSX.writeFile(wb, `Pesquisa_Rapida_${codeVal.replace(/[^a-zA-Z0-9_-]/g, '_')}.xlsx`);
+    }
+
+    document.getElementById('qs-code-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyQuickSearch();
+      }
+    });
+
+    (function initQuickSearchResizer() {
+      const resizer = document.getElementById('qs-resizer');
+      const body = document.getElementById('qs-body');
+      let dragging = false, startY = 0, startH = 0;
+
+      resizer.addEventListener('mousedown', (e) => {
+        dragging = true;
+        startY = e.clientY;
+        startH = body.getBoundingClientRect().height;
+        document.body.style.cursor = 'ns-resize';
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const delta = e.clientY - startY;
+        const nextH = Math.max(130, Math.min(window.innerHeight * 0.62, startH + delta));
+        body.style.height = nextH + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.style.cursor = '';
+      });
+    })();
+
+    /* ============================================================================
+       FILTROS EXATOS DE FUNIL (COM CAIXA REDIMENSIONÁVEL E DESTAQUE AMARELO OURO)
+       ============================================================================ */
+    let activeFilterPopover = {
+      tabKey: null,
+      colKey: null,
+      allValues: [],
+      tempChecked: new Set()
+    };
+
+    function getCanonicalCellFilterString(tabKey, colKey, headerName, rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '(Vazio)';
+      return formatCellDisplay(tabKey, colKey, headerName, rawVal).trim();
+    }
+
+    // ---- Filtro por cor da fonte ----
+    // Chave guardada em t.filters: '__cor__' + coluna  ->  'amarela'
+    const COLOR_FILTER_PREFIX = '__cor__';
+
+    // Célula com fonte amarela = Código SEC repetido (mais de uma combinação) nas Áreas de Análise
+    function isYellowCell(tabKey, colKey, row) {
+      if (!isAnalysisTab(tabKey) || colKey !== 'info_cod') return false;
+      const t = state.tabs[tabKey];
+      if (!t.dupCodes) return false;
+      return t.dupCodes.has(String(row[colKey] ?? '').trim());
+    }
+
+    // Linhas que passam pelos filtros de TODAS as outras colunas (ignora os filtros da coluna excludeColKey).
+    // Usado no filtro em cascata: a lista de uma coluna só mostra o que existe nas linhas já filtradas.
+    function rowsFilteredByOtherColumns(tabKey, excludeColKey) {
+      const t = state.tabs[tabKey];
+      const valueEntries = Object.entries(t.filters)
+        .filter(([k, set]) => set instanceof Set && k !== excludeColKey);
+      const colorCols = Object.keys(t.filters)
+        .filter(k => k.startsWith(COLOR_FILTER_PREFIX) && t.filters[k] === 'amarela')
+        .map(k => k.slice(COLOR_FILTER_PREFIX.length))
+        .filter(c => c !== excludeColKey);
+      if (valueEntries.length === 0 && colorCols.length === 0) return t.rows;
+      return t.rows.filter(row => {
+        for (const [colKey, allowedSet] of valueEntries) {
+          const colIdx = t.colKeys.indexOf(colKey);
+          const hName = colIdx >= 0 ? t.headers[colIdx] : '';
+          if (!allowedSet.has(getCanonicalCellFilterString(tabKey, colKey, hName, row[colKey]))) return false;
+        }
+        for (const colKey of colorCols) {
+          if (!isYellowCell(tabKey, colKey, row)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyFilters(tabKey) {
+      const t = state.tabs[tabKey];
+      const filterEntries = Object.entries(t.filters).filter(([, set]) => set instanceof Set);
+      const colorEntries = Object.keys(t.filters)
+        .filter(k => k.startsWith(COLOR_FILTER_PREFIX) && t.filters[k] === 'amarela')
+        .map(k => k.slice(COLOR_FILTER_PREFIX.length));
+
+      if (filterEntries.length === 0 && colorEntries.length === 0) {
+        t.filteredRows = t.rows.slice();
+      } else {
+        t.filteredRows = t.rows.filter(row => {
+          for (const [colKey, allowedSet] of filterEntries) {
+            const colIdx = t.colKeys.indexOf(colKey);
+            const hName = colIdx >= 0 ? t.headers[colIdx] : '';
+            const valStr = getCanonicalCellFilterString(tabKey, colKey, hName, row[colKey]);
+            if (!allowedSet.has(valStr)) return false;
+          }
+          // filtro por cor da fonte (amarela)
+          for (const colKey of colorEntries) {
+            if (!isYellowCell(tabKey, colKey, row)) return false;
+          }
+          return true;
+        });
+      }
+
+      sortAndGroupRows(tabKey);
+
+      const maxPage = Math.max(1, Math.ceil(t.filteredRows.length / t.pageSize));
+      if (t.page > maxPage) t.page = maxPage;
+    }
+
+    // ---- Classificação das colunas (▲ crescente, ▼ decrescente, ⇅ sem classificação) ----
+    function toggleSort(ev, colKey) {
+      if (ev) ev.stopPropagation();
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      if (!t.sort || t.sort.key !== colKey) t.sort = { key: colKey, dir: 'asc' };
+      else if (t.sort.dir === 'asc') t.sort = { key: colKey, dir: 'desc' };
+      else t.sort = null;
+      t.page = 1;
+      applyFilters(tabKey);
+      renderActiveTab();
+    }
+
+    function onGroupRepeatedChange(checked) {
+      state.groupRepeated = Boolean(checked);
+      const tabKey = state.activeTab;
+      if (!isAnalysisTab(tabKey)) return;
+      state.tabs[tabKey].page = 1;
+      applyFilters(tabKey);
+      renderActiveTab();
+    }
+
+    function sortAndGroupRows(tabKey) {
+      const t = state.tabs[tabKey];
+      let rows = t.filteredRows;
+
+      if (t.sort && t.sort.key) {
+        const key = t.sort.key;
+        const mult = t.sort.dir === 'desc' ? -1 : 1;
+        const isEmpty = (v) => v === '' || v === null || v === undefined || v === '#N/D';
+        rows = rows.slice().sort((ra, rb) => {
+          const a = ra[key], b = rb[key];
+          const ea = isEmpty(a), eb = isEmpty(b);
+          if (ea || eb) return ea === eb ? 0 : (ea ? 1 : -1);   // vazios / #N/D sempre no fim
+          if (typeof a === 'number' && typeof b === 'number') return (a - b) * mult;
+          return String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' }) * mult;
+        });
+      }
+
+      // Junta as linhas do mesmo Código SEC repetido (na posição da primeira ocorrência)
+      if (isAnalysisTab(tabKey) && state.groupRepeated && t.dupCodes && t.dupCodes.size > 0) {
+        const groups = new Map();
+        rows.forEach(r => {
+          const c = String(r.info_cod ?? '').trim();
+          if (t.dupCodes.has(c)) {
+            if (!groups.has(c)) groups.set(c, []);
+            groups.get(c).push(r);
+          }
+        });
+        const emitted = new Set();
+        const out = [];
+        rows.forEach(r => {
+          const c = String(r.info_cod ?? '').trim();
+          if (t.dupCodes.has(c)) {
+            if (emitted.has(c)) return;
+            emitted.add(c);
+            groups.get(c).forEach(x => out.push(x));
+          } else {
+            out.push(r);
+          }
+        });
+        rows = out;
+      }
+
+      t.filteredRows = rows;
+    }
+
+    function openFilterPopover(event, colKey) {
+      event.stopPropagation();
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      const colIdx = t.colKeys.indexOf(colKey);
+      const hName = t.headers[colIdx] || colKey;
+
+      const uniqueSet = new Set();
+      let maxTextLen = hName.length;
+      const baseRows = rowsFilteredByOtherColumns(tabKey, colKey);
+      baseRows.forEach(r => {
+        const s = getCanonicalCellFilterString(tabKey, colKey, hName, r[colKey]);
+        uniqueSet.add(s);
+        if (s.length > maxTextLen) maxTextLen = s.length;
+      });
+
+      const allValues = Array.from(uniqueSet).sort((a, b) =>
+        a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' })
+      );
+
+      const existingFilter = t.filters[colKey];
+      const tempChecked = existingFilter
+        ? new Set(allValues.filter(v => existingFilter.has(v)))
+        : new Set(allValues);
+
+      activeFilterPopover = { tabKey, colKey, allValues, tempChecked, baseRows };
+
+      const fpTitleEl = document.getElementById('fp-title');
+      fpTitleEl.textContent = 'Filtro: ' + hName;
+      fpTitleEl.title = 'Filtro: ' + hName;
+
+      const searchInput = document.getElementById('fp-search');
+      searchInput.value = '';
+
+      renderFilterPopoverList('');
+      renderFilterColorBox();
+
+      const pop = document.getElementById('filter-popover');
+      const idealWidth = Math.min(540, Math.max(320, maxTextLen * 7.5 + 70));
+      pop.style.width = idealWidth + 'px';
+      pop.classList.add('open');
+
+      const rect = event.currentTarget.getBoundingClientRect();
+      const popWidth = pop.offsetWidth || idealWidth;
+      const popHeight = pop.offsetHeight || 360;
+      const left = Math.min(window.innerWidth - popWidth - 12, Math.max(8, rect.left - popWidth + 28));
+      const top = Math.min(window.innerHeight - popHeight - 12, rect.bottom + 4);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+
+      setTimeout(() => searchInput.focus(), 20);
+    }
+
+    // Mostra a opção "Amarela" só nas colunas que têm células com fonte amarela
+    function renderFilterColorBox() {
+      const box = document.getElementById('fp-color-box');
+      const chip = document.getElementById('fp-color-yellow');
+      const { tabKey, colKey, baseRows } = activeFilterPopover;
+      const t = state.tabs[tabKey];
+      let yellowCount = 0;
+      baseRows.forEach(r => { if (isYellowCell(tabKey, colKey, r)) yellowCount++; });
+      if (yellowCount === 0) { box.style.display = 'none'; return; }
+      const active = t.filters[COLOR_FILTER_PREFIX + colKey] === 'amarela';
+      box.style.display = 'flex';
+      chip.classList.toggle('active', active);
+      chip.textContent = (active ? '✔ ' : '🟡 ') + 'Amarela (' + yellowCount + ')';
+      chip.title = active ? 'Clique para remover o filtro de cor' : 'Clique para trazer somente as linhas com fonte amarela';
+    }
+
+    // Clique em "Amarela": traz só as linhas amarelas (clique de novo remove)
+    function fpToggleYellow() {
+      const { tabKey, colKey } = activeFilterPopover;
+      if (!tabKey) return;
+      const t = state.tabs[tabKey];
+      const key = COLOR_FILTER_PREFIX + colKey;
+      if (t.filters[key] === 'amarela') delete t.filters[key];
+      else t.filters[key] = 'amarela';
+      t.page = 1;
+      applyFilters(tabKey);
+      closeFilterPopover();
+      renderActiveTab();
+    }
+
+    function renderFilterPopoverList(query) {
+      const listEl = document.getElementById('fp-list');
+      const q = normStr(query);
+      const { allValues, tempChecked } = activeFilterPopover;
+
+      const visibleVals = q
+        ? allValues.filter(v => normStr(v).includes(q))
+        : allValues;
+
+      const limit = 400;
+      const slice = visibleVals.slice(0, limit);
+
+      listEl.innerHTML = slice.map(val => {
+        const checked = tempChecked.has(val) ? 'checked' : '';
+        return `
+          <label class="fp-item" title="${escapeHtml(val)}">
+            <input type="checkbox" ${checked} onchange="onFpItemToggle('${escapeJsStr(val)}', this.checked)" />
+            <span class="fp-item-text">${escapeHtml(val)}</span>
+          </label>
+        `;
+      }).join('');
+
+      if (visibleVals.length > limit) {
+        listEl.innerHTML += `<div style="font-size:10.5px;color:var(--text-muted);padding:4px;">Mostrando ${limit} de ${visibleVals.length}. Digite para refinar...</div>`;
+      }
+    }
+
+    function escapeJsStr(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function onFpItemToggle(val, isChecked) {
+      if (isChecked) activeFilterPopover.tempChecked.add(val);
+      else activeFilterPopover.tempChecked.delete(val);
+    }
+
+    function fpSelectAll(select) {
+      const q = normStr(document.getElementById('fp-search').value);
+      const { allValues, tempChecked } = activeFilterPopover;
+      const targetVals = q ? allValues.filter(v => normStr(v).includes(q)) : allValues;
+
+      targetVals.forEach(v => {
+        if (select) tempChecked.add(v);
+        else tempChecked.delete(v);
+      });
+      renderFilterPopoverList(document.getElementById('fp-search').value);
+    }
+
+    function fpClearCurrent() {
+      const { tabKey, colKey } = activeFilterPopover;
+      if (!tabKey) return;
+      delete state.tabs[tabKey].filters[colKey];
+      delete state.tabs[tabKey].filters[COLOR_FILTER_PREFIX + colKey];
+      applyFilters(tabKey);
+      closeFilterPopover();
+      renderActiveTab();
+    }
+
+    function fpApply() {
+      const { tabKey, colKey, allValues, tempChecked } = activeFilterPopover;
+      if (!tabKey) return;
+
+      if (tempChecked.size === allValues.length) {
+        delete state.tabs[tabKey].filters[colKey];
+      } else {
+        state.tabs[tabKey].filters[colKey] = new Set(tempChecked);
+      }
+
+      state.tabs[tabKey].page = 1;
+      applyFilters(tabKey);
+      closeFilterPopover();
+      renderActiveTab();
+    }
+
+    function closeFilterPopover() {
+      document.getElementById('filter-popover').classList.remove('open');
+    }
+
+    document.getElementById('fp-search').addEventListener('input', function() {
+      const val = this.value;
+      const q = normStr(val);
+      const { allValues, tempChecked } = activeFilterPopover;
+
+      if (q.length > 0) {
+        tempChecked.clear();
+        allValues.forEach(v => {
+          if (normStr(v).includes(q)) tempChecked.add(v);
+        });
+      } else {
+        allValues.forEach(v => tempChecked.add(v));
+      }
+      renderFilterPopoverList(val);
+    });
+
+    document.getElementById('fp-search').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fpApply();
+      }
+    });
+
+    function clearAllFiltersCurrentTab() {
+      const t = state.tabs[state.activeTab];
+      t.filters = {};
+      t.page = 1;
+      applyFilters(state.activeTab);
+      renderActiveTab();
+    }
+
+    /* ============================================================================
+       GERENCIADOR DE COLUNAS VISÍVEIS (MARCAR / DESMARCAR TODAS)
+       ============================================================================ */
+    function toggleColDropdown() {
+      const dd = document.getElementById('col-dropdown');
+      dd.classList.toggle('open');
+    }
+
+    function renderColumnManager() {
+      const t = state.tabs[state.activeTab];
+      const listEl = document.getElementById('col-dropdown-list');
+      const total = t.colKeys.length;
+      let visCount = 0;
+
+      listEl.innerHTML = t.colKeys.map((k, idx) => {
+        const checked = t.visibleCols[k] !== false;
+        if (checked) visCount++;
+        return `
+          <label class="col-check-item">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleColumn('${k}', this.checked)" />
+            <span>${escapeHtml(t.headers[idx])}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('lbl-vis-cols').textContent = `${visCount}/${total}`;
+      document.getElementById('chk-all-cols').checked = total > 0 && visCount === total;
+    }
+
+    function toggleSingleColumn(colKey, isVisible) {
+      const t = state.tabs[state.activeTab];
+      t.visibleCols[colKey] = isVisible;
+      renderActiveTab();
+    }
+
+    function toggleAllColumns(isVisible) {
+      const t = state.tabs[state.activeTab];
+      t.colKeys.forEach(k => { t.visibleCols[k] = isVisible; });
+      renderActiveTab();
+    }
+
+    /* ============================================================================
+       CARDS DINÂMICOS COMPACTOS + FAIXA DESTACADA DE POSITIVOS E NEGATIVOS
+       ============================================================================ */
+    function renderCards() {
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      const rows = t.filteredRows;
+      const container = document.getElementById('cards-container');
+      const signBar = document.getElementById('sign-highlight-bar');
+
+      document.getElementById('lbl-total-count').textContent =
+        `${rows.length.toLocaleString('pt-BR')} / ${t.rows.length.toLocaleString('pt-BR')}`;
+
+      if (tabKey === 'saldo') {
+        const kImp = findColumnKeyByNames(t, ['VALOR IMPLANTADO', 'IMPLANTADO']);
+        const kDisp = findColumnKeyByNames(t, ['VALOR DISPONIVEL', 'DISPONIVEL']);
+        const kDesp = findColumnKeyByNames(t, ['DESPESA', 'VALOR DESPESA']);
+
+        let sumImp = 0, sumDisp = 0, sumDesp = 0;
+        rows.forEach(r => {
+          if (kImp) sumImp += parsePtNumber(r[kImp]);
+          if (kDisp) sumDisp += parsePtNumber(r[kDisp]);
+          if (kDesp) sumDesp += parsePtNumber(r[kDesp]);
+        });
+
+        container.innerHTML = `
+          ${buildCardHtml('Valor Implantado', formatBRL(sumImp), '')}
+          ${buildCardHtml('Valor Disponível', formatBRL(sumDisp), 'green')}
+          ${buildCardHtml('Despesa', formatBRL(sumDesp), 'amber')}
+        `;
+        signBar.innerHTML = '';
+      } else if (tabKey === 'receita') {
+        const kVal = findColumnKeyByNames(t, ['VALOR']);
+        let sumVal = 0;
+        rows.forEach(r => { if (kVal) sumVal += parsePtNumber(r[kVal]); });
+
+        container.innerHTML = `
+          ${buildCardHtml('Valor Total (ContEdu)', formatBRL(sumVal), 'green')}
+        `;
+        signBar.innerHTML = '';
+      } else if (tabKey === 'backup') {
+        const kVal = findColumnKeyByNames(t, ['VALOR BANCO', 'VALOR']);
+        let sumVal = 0;
+        rows.forEach(r => { if (kVal) sumVal += parsePtNumber(r[kVal]); });
+
+        container.innerHTML = `
+          ${buildCardHtml('Valor Banco (Gerador)', formatBRL(sumVal), 'purple')}
+        `;
+        signBar.innerHTML = '';
+      } else if (tabKey === 'analise') {
+        let sCont = 0, qCont = 0, sBanco = 0, dBanco = 0, sGer = 0, dGer = 0;
+        let posBanco = 0, negBanco = 0;
+        let posGer = 0, negGer = 0;
+
+        rows.forEach(r => {
+          sCont += Number(r.cont_valor) || 0;
+          qCont += Number(r.cont_qtd) || 0;
+          if (typeof r.banco_imp === 'number') sBanco += r.banco_imp;
+          if (typeof r.banco_diff === 'number') {
+            dBanco += r.banco_diff;
+            if (r.banco_diff > 0.0001) posBanco++;
+            else if (r.banco_diff < -0.0001) negBanco++;
+          }
+          sGer += Number(r.ger_valor) || 0;
+          const gd = Number(r.ger_diff) || 0;
+          dGer += gd;
+          if (gd > 0.0001) posGer++;
+          else if (gd < -0.0001) negGer++;
+        });
+
+        container.innerHTML = `
+          ${buildCardHtml('ContEdu (Valor)', formatBRL(sCont), '')}
+          ${buildCardHtml('ContEdu (Qtd)', formatInt(qCont), '')}
+          ${buildCardHtml('Banco (Implantado)', formatBRL(sBanco), 'green')}
+          ${buildCardHtml('Dif. Banco / ContEdu', formatBRL(dBanco), dBanco < -0.0001 ? 'red' : 'amber')}
+          ${buildCardHtml('Backup / Gerador (Valor)', formatBRL(sGer), 'purple')}
+          ${buildCardHtml('Dif. Backup / ContEdu', formatBRL(dGer), dGer < -0.0001 ? 'red' : 'amber')}
+        `;
+
+        signBar.innerHTML = `
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença Banco / ContEdu:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posBanco)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negBanco)}</span>
+          </div>
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença Backup / Gerador / ContEdu:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posGer)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negGer)}</span>
+          </div>
+        `;
+      } else if (tabKey === 'analise_banco') {
+        let sBanco = 0, qBanco = 0, sCont = 0, dCont = 0, sGer = 0, dGer = 0;
+        let posCont = 0, negCont = 0;
+        let posGer = 0, negGer = 0;
+
+        rows.forEach(r => {
+          sBanco += Number(r.banco_imp) || 0;
+          qBanco += Number(r.banco_qtd) || 0;
+          if (typeof r.cont_valor === 'number') sCont += r.cont_valor;
+          if (typeof r.cont_diff === 'number') {
+            dCont += r.cont_diff;
+            if (r.cont_diff > 0.0001) posCont++;
+            else if (r.cont_diff < -0.0001) negCont++;
+          }
+          sGer += Number(r.ger_valor) || 0;
+          const gd = Number(r.ger_diff) || 0;
+          dGer += gd;
+          if (gd > 0.0001) posGer++;
+          else if (gd < -0.0001) negGer++;
+        });
+
+        container.innerHTML = `
+          ${buildCardHtml('Banco (Implantado)', formatBRL(sBanco), 'green')}
+          ${buildCardHtml(state.keyMode.analise_banco === 'cartao' ? 'Banco (Qtd Cartões)' : 'Banco (Qtd Lançamentos)', formatInt(qBanco), 'green')}
+          ${buildCardHtml('ContEdu (Valor)', formatBRL(sCont), '')}
+          ${buildCardHtml('Dif. ContEdu / Banco', formatBRL(dCont), dCont < -0.0001 ? 'red' : 'amber')}
+          ${buildCardHtml('Backup / Gerador (Valor)', formatBRL(sGer), 'purple')}
+          ${buildCardHtml('Dif. Backup / Banco', formatBRL(dGer), dGer < -0.0001 ? 'red' : 'amber')}
+        `;
+
+        signBar.innerHTML = `
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença ContEdu / Banco:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posCont)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negCont)}</span>
+          </div>
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença Backup / Banco:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posGer)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negGer)}</span>
+          </div>
+        `;
+      } else if (tabKey === 'analise_backup') {
+        let sGer = 0, qGer = 0, sCont = 0, dCont = 0, sBanco = 0, dBanco = 0;
+        let posCont = 0, negCont = 0, posBanco = 0, negBanco = 0;
+        const seenBanco = new Set();   // Banco se repete nas linhas do mesmo cartão / código: conta uma vez
+        const seenCont = new Set();    // ContEdu se repete nas linhas do mesmo código (vários cartões): conta uma vez
+        let gerComCont = 0, gerComBanco = 0;
+
+        rows.forEach(r => {
+          const g = Number(r.ger_valor) || 0;
+          sGer += g;
+          qGer += Number(r.ger_qtd) || 0;
+
+          if (typeof r.cont_valor === 'number') {
+            gerComCont += g;
+            const ck = String(r.info_cod ?? r._key);
+            if (!seenCont.has(ck)) { seenCont.add(ck); sCont += r.cont_valor; }
+          }
+          if (typeof r.banco_imp === 'number') {
+            gerComBanco += g;
+            if (!seenBanco.has(r._key)) { seenBanco.add(r._key); sBanco += r.banco_imp; }
+          }
+        });
+
+        // Diferenças no total: o que a ContEdu / Banco têm menos o que o Backup tem (só onde existe correspondência)
+        dCont = sCont - gerComCont;
+        dBanco = sBanco - gerComBanco;
+
+        // Contagem de chaves com diferença positiva / negativa (uma vez por chave)
+        const seenSign = new Set();
+        rows.forEach(r => {
+          if (seenSign.has(r._key)) return;
+          seenSign.add(r._key);
+          if (typeof r.cont_diff === 'number') {
+            if (r.cont_diff > 0.0001) posCont++; else if (r.cont_diff < -0.0001) negCont++;
+          }
+          if (typeof r.banco_diff === 'number') {
+            if (r.banco_diff > 0.0001) posBanco++; else if (r.banco_diff < -0.0001) negBanco++;
+          }
+        });
+
+        container.innerHTML = `
+          ${buildCardHtml('Backup / Gerador (Valor)', formatBRL(sGer), 'purple')}
+          ${buildCardHtml('Backup / Gerador (Qtd)', formatInt(qGer), 'purple')}
+          ${buildCardHtml('ContEdu (Valor)', formatBRL(sCont), '')}
+          ${buildCardHtml('Dif. ContEdu / Backup', formatBRL(dCont), dCont < -0.0001 ? 'red' : 'amber')}
+          ${buildCardHtml('Banco (Implantado)', formatBRL(sBanco), 'green')}
+          ${buildCardHtml('Dif. Banco / Backup', formatBRL(dBanco), dBanco < -0.0001 ? 'red' : 'amber')}
+        `;
+
+        signBar.innerHTML = `
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença ContEdu / Backup:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posCont)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negCont)}</span>
+          </div>
+          <div class="sign-group-box">
+            <span class="sign-group-title">Diferença Banco / Backup:</span>
+            <span class="sign-badge-pos">▲ Positivos: ${formatInt(posBanco)}</span>
+            <span class="sign-badge-neg">▼ Negativos: ${formatInt(negBanco)}</span>
+          </div>
+        `;
+      }
+    }
+
+    function buildCardHtml(label, value, colorClass) {
+      return `
+        <div class="mini-card ${colorClass}">
+          <span class="mini-card-label">${escapeHtml(label)}</span>
+          <span class="mini-card-value">${escapeHtml(value)}</span>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       RENDERIZAÇÃO DA TABELA PRINCIPAL
+       ============================================================================ */
+    function renderActiveTab() {
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+
+      renderColumnManager();
+      renderCards();
+
+      const activeFilterCount = Object.keys(t.filters).length;
+      const btnClearFilters = document.getElementById('btn-clear-filters');
+      btnClearFilters.style.display = activeFilterCount > 0 ? 'inline-flex' : 'none';
+      document.getElementById('lbl-active-filters').textContent = activeFilterCount;
+
+      document.getElementById('lbl-selected-rows').textContent =
+        t.selectedIds.size > 0 ? `✓ ${t.selectedIds.size} linha(s) selecionada(s)` : '';
+
+      const emptyEl = document.getElementById('empty-state');
+      const tableEl = document.getElementById('data-table');
+      const isAnalise = isAnalysisTab(tabKey);
+
+      if (t.colKeys.length === 0 || (!isAnalise && t.rows.length === 0)) {
+        emptyEl.style.display = 'block';
+        tableEl.style.display = 'none';
+        document.getElementById('footer-info').textContent = 'Aguardando carregamento de dados.';
+        document.getElementById('lbl-page-info').textContent = 'Página 1 de 1';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      tableEl.style.display = 'table';
+
+      const visibleCols = t.colKeys
+        .map((k, idx) => ({ key: k, header: t.headers[idx], idx }))
+        .filter(c => t.visibleCols[c.key] !== false);
+
+      renderTableHead(tabKey, t, visibleCols);
+      renderTableBody(tabKey, t, visibleCols);
+    }
+
+    function renderTableHead(tabKey, t, visibleCols) {
+      const thead = document.getElementById('table-head');
+      const isAnalise = isAnalysisTab(tabKey);
+      const colsMeta = isAnalise ? getAnalysisColsMeta(tabKey) : [];
+      let html = '';
+
+      if (isAnalise) {
+        const groups = [];
+        visibleCols.forEach(vc => {
+          const meta = colsMeta.find(m => m.key === vc.key);
+          const gName = meta ? meta.group : '';
+          const gDiv = meta ? meta.divClass : '';
+          if (groups.length > 0 && groups[groups.length - 1].name === gName) {
+            groups[groups.length - 1].span++;
+          } else {
+            groups.push({ name: gName, divClass: gDiv, span: 1 });
+          }
+        });
+
+        html += '<tr>';
+        html += `<th class="group-th sticky-check" style="width:38px;"></th>`;
+        groups.forEach(g => {
+          html += `<th class="group-th ${g.divClass}" colspan="${g.span}">${escapeHtml(g.name)}</th>`;
+        });
+        html += `<th class="group-th" style="width:54px;">AÇÃO</th>`;
+        html += '</tr>';
+      }
+
+      html += '<tr>';
+      html += `
+        <th class="col-th center-cell sticky-check" style="width:38px;">
+          <input type="checkbox" id="chk-select-all-page" onchange="toggleSelectAllPage(this.checked)" title="Selecionar linhas desta página" />
+        </th>
+      `;
+
+      visibleCols.forEach(vc => {
+        const w = t.colWidths[vc.key] || 130;
+        const hasFilter = Boolean(t.filters[vc.key] || t.filters[COLOR_FILTER_PREFIX + vc.key]);
+        const sortDir = (t.sort && t.sort.key === vc.key) ? t.sort.dir : '';
+        let divClass = '';
+        if (isAnalise) {
+          const meta = colsMeta.find(m => m.key === vc.key);
+          if (meta) divClass = meta.divClass;
+        }
+        html += `
+          <th class="col-th ${divClass}" style="width:${w}px;" data-col="${vc.key}">
+            <div class="th-inner">
+              <span class="th-title sortable" title="${escapeHtml(vc.header)} (clique para classificar)" onclick="toggleSort(event, '${vc.key}')">${escapeHtml(vc.header)}</span>
+              <button class="funnel-btn sort-btn ${sortDir ? 'sort-active' : ''}"
+                      onclick="toggleSort(event, '${vc.key}')"
+                      title="${sortDir === 'asc' ? 'Crescente (clique para decrescente)' : (sortDir === 'desc' ? 'Decrescente (clique para remover a classificação)' : 'Classificar coluna')}">${sortDir === 'asc' ? '▲' : (sortDir === 'desc' ? '▼' : '⇅')}</button>
+              <button class="funnel-btn ${hasFilter ? 'active-filter' : ''}"
+                      onclick="openFilterPopover(event, '${vc.key}')"
+                      title="${hasFilter ? 'Filtro ativo (clique para editar)' : 'Filtrar coluna'}">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="col-resizer" onmousedown="startColResize(event, '${vc.key}')"></div>
+          </th>
+        `;
+      });
+
+      html += `<th class="col-th center-cell" style="width:54px;">Editar</th>`;
+      html += '</tr>';
+
+      thead.innerHTML = html;
+    }
+
+    // A tabela mostra TODAS as linhas filtradas. Para não estourar a memória do navegador,
+    // só as linhas visíveis (mais uma margem) ficam no HTML; o restante é um espaço vazio com a altura certa.
+    let vsCtx = null;
+    let vsRowH = 36;
+    const VS_BUFFER = 25;
+
+    function buildRowHtml(c, row, idx) {
+      const t = c.t, tabKey = c.tabKey, visibleCols = c.visibleCols, colsMeta = c.colsMeta, isAnalise = c.isAnalise;
+      const isSel = t.selectedIds.has(row._id);
+      let tds = `
+        <td class="center-cell sticky-check">
+          <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleRowSelection(${row._id}, this.checked)" />
+        </td>
+      `;
+
+      for (let j = 0; j < visibleCols.length; j++) {
+        const vc = visibleCols[j];
+        const rawVal = row[vc.key];
+        const disp = formatCellDisplay(tabKey, vc.key, vc.header, rawVal);
+
+        let cls = '';
+        let extraAttr = '';
+        if (isAnalise) {
+          const meta = colsMeta.find(m => m.key === vc.key);
+          if (meta) {
+            cls = meta.divClass;
+            if (rawVal === '#N/D') {
+              cls += ' center-cell';
+            } else if (meta.type === 'money' || meta.type === 'int' || meta.type === 'diff') {
+              cls += ' num-cell';
+            }
+            if (meta.type === 'money' && typeof rawVal === 'number' && rawVal < -0.0001) {
+              cls += ' neg-value';
+            }
+            if (meta.type === 'diff' && typeof rawVal === 'number') {
+              cls += rawVal > 0.0001 ? ' diff-pos' : (rawVal < -0.0001 ? ' diff-neg' : ' diff-zero');
+            }
+            if (vc.key === 'info_cod' && t.dupCodes && t.dupCodes.has(String(rawVal ?? '').trim())) {
+              cls += ' dup-code';
+              extraAttr = `title="Código SEC repetido: ${t.dupCodes.get(String(rawVal).trim())} combinações diferentes (Diretor + Cartão)."`;
+            }
+            if (vc.key === 'cod_sec' || vc.key === 'cartao') {
+              extraAttr = `ondblclick="sendCodeToQuickSearch('${escapeJsStr(disp)}')" style="cursor:pointer;font-weight:700;" title="Duplo clique para pesquisar ${escapeHtml(disp)} na área rápida acima"`;
+            }
+          }
+        } else if (typeof rawVal === 'number') {
+          cls = 'num-cell';
+          if (rawVal < -0.0001 && isMoneyColumnName(vc.header)) cls += ' neg-value';
+        }
+
+        if (!extraAttr) {
+          extraAttr = `title="${escapeHtml(disp)}"`;
+        }
+
+        tds += `<td class="${cls}" ${extraAttr}>${escapeHtml(disp)}</td>`;
+      }
+
+      tds += `
+        <td class="center-cell">
+          <button class="btn-edit-row" onclick="openEditModal(${row._id})" title="Editar registro">✏️</button>
+        </td>
+      `;
+
+      const trCls = (isSel ? 'selected-row ' : '') + (idx % 2 === 1 ? 'zebra' : '');
+      return `<tr class="${trCls}">${tds}</tr>`;
+    }
+
+    function renderVirtualWindow(force) {
+      const c = vsCtx;
+      if (!c) return;
+      const vp = document.getElementById('table-viewport');
+      const tbody = document.getElementById('table-body');
+      const total = c.rows.length;
+      const st = vp.scrollTop;
+      const visFirst = Math.floor(st / vsRowH);
+      const visLast = Math.ceil((st + vp.clientHeight) / vsRowH);
+
+      if (!force && visFirst >= c.first && visLast <= c.last) return;
+
+      const first = Math.max(0, visFirst - VS_BUFFER);
+      const last = Math.min(total, visLast + VS_BUFFER);
+      c.first = first;
+      c.last = last;
+
+      const parts = [];
+      if (first > 0) {
+        parts.push(`<tr class="vs-spacer"><td colspan="${c.nCols}" style="height:${first * vsRowH}px"></td></tr>`);
+      }
+      for (let i = first; i < last; i++) parts.push(buildRowHtml(c, c.rows[i], i));
+      if (last < total) {
+        parts.push(`<tr class="vs-spacer"><td colspan="${c.nCols}" style="height:${(total - last) * vsRowH}px"></td></tr>`);
+      }
+      tbody.innerHTML = parts.join('');
+    }
+
+    function renderTableBody(tabKey, t, visibleCols) {
+      const tbody = document.getElementById('table-body');
+      const isAnalise = isAnalysisTab(tabKey);
+      const colsMeta = isAnalise ? getAnalysisColsMeta(tabKey) : [];
+      const rows = t.filteredRows;
+      const totalRows = rows.length;
+
+      if (totalRows === 0) {
+        vsCtx = null;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${visibleCols.length + 2}" style="text-align:center;padding:24px;color:var(--text-muted);">
+              ${isAnalise && t.rows.length === 0
+                ? 'Clique em "⚡ Executar Tudo" acima para montar a tabela consolidada.'
+                : 'Nenhum registro encontrado para os filtros aplicados.'}
+            </td>
+          </tr>
+        `;
+      } else {
+        vsCtx = { tabKey, t, visibleCols, colsMeta, isAnalise, rows, nCols: visibleCols.length + 2, first: -1, last: -1 };
+        renderVirtualWindow(true);
+
+        // Mede a altura real de uma linha e ajusta o espaço da rolagem
+        const sample = tbody.querySelector('tr:not(.vs-spacer)');
+        if (sample) {
+          const h = sample.getBoundingClientRect().height;
+          if (h > 10 && Math.abs(h - vsRowH) > 0.5) {
+            vsRowH = h;
+            renderVirtualWindow(true);
+          }
+        }
+      }
+
+      const totalAll = t.rows.length;
+      document.getElementById('footer-info').textContent =
+        totalRows > 0
+          ? (totalRows === totalAll
+              ? `Exibindo todos os ${totalRows.toLocaleString('pt-BR')} registros`
+              : `Exibindo ${totalRows.toLocaleString('pt-BR')} de ${totalAll.toLocaleString('pt-BR')} registros (filtrados)`)
+          : '0 registros';
+
+      const chkPage = document.getElementById('chk-select-all-page');
+      if (chkPage) {
+        chkPage.title = 'Selecionar todas as linhas exibidas';
+        chkPage.checked = totalRows > 0 && rows.every(r => t.selectedIds.has(r._id));
+      }
+    }
+
+    (function initVirtualScroll() {
+      const vp = document.getElementById('table-viewport');
+      let ticking = false;
+      vp.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { ticking = false; renderVirtualWindow(false); });
+      }, { passive: true });
+    })();
+
+    function changePage(delta) {
+      const t = state.tabs[state.activeTab];
+      const totalPages = Math.max(1, Math.ceil(t.filteredRows.length / t.pageSize));
+      const next = t.page + delta;
+      if (next >= 1 && next <= totalPages) {
+        t.page = next;
+        renderActiveTab();
+        document.getElementById('table-viewport').scrollTop = 0;
+      }
+    }
+
+    function changePageSize(val) {
+      const t = state.tabs[state.activeTab];
+      t.pageSize = parseInt(val, 10) || 150;
+      t.page = 1;
+      renderActiveTab();
+    }
+
+    /* ============================================================================
+       SELEÇÃO DE LINHAS POR CHECKBOX
+       ============================================================================ */
+    function toggleRowSelection(rowId, checked) {
+      const t = state.tabs[state.activeTab];
+      if (checked) t.selectedIds.add(rowId);
+      else t.selectedIds.delete(rowId);
+      renderActiveTab();
+    }
+
+    function toggleSelectAllPage(checked) {
+      const t = state.tabs[state.activeTab];
+      t.filteredRows.forEach(r => {
+        if (checked) t.selectedIds.add(r._id);
+        else t.selectedIds.delete(r._id);
+      });
+      renderActiveTab();
+    }
+
+    /* ============================================================================
+       REDIMENSIONAMENTO DE COLUNAS
+       ============================================================================ */
+    function startColResize(event, colKey) {
+      event.stopPropagation();
+      event.preventDefault();
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      const startX = event.clientX;
+      const startWidth = t.colWidths[colKey] || 130;
+
+      function onMouseMove(e) {
+        const newWidth = Math.max(65, startWidth + (e.clientX - startX));
+        t.colWidths[colKey] = newWidth;
+        const th = document.querySelector(`th[data-col="${colKey}"]`);
+        if (th) th.style.width = newWidth + 'px';
+      }
+
+      function onMouseUp() {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      }
+
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    }
+
+    /* ============================================================================
+       MODAL DE EDIÇÃO ARRASTÁVEL E REDIMENSIONÁVEL
+       ============================================================================ */
+    let editingContext = { tabKey: null, rowId: null };
+
+    function openEditModal(rowId) {
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      const row = t.rows.find(r => r._id === rowId);
+      if (!row) return;
+
+      editingContext = { tabKey, rowId };
+
+      const body = document.getElementById('edit-modal-body');
+      body.innerHTML = t.colKeys.map((k, idx) => {
+        const label = t.headers[idx];
+        const val = row[k] ?? '';
+        return `
+          <div class="form-field">
+            <label>${escapeHtml(label)}</label>
+            <input type="text" data-edit-key="${k}" value="${escapeHtml(String(val))}" />
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('edit-modal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.remove('open');
+    }
+
+    function saveEditModal() {
+      const { tabKey, rowId } = editingContext;
+      if (!tabKey) return;
+      const t = state.tabs[tabKey];
+      const row = t.rows.find(r => r._id === rowId);
+      if (!row) return;
+
+      const isAnalise = isAnalysisTab(tabKey);
+      const colsMeta = isAnalise ? getAnalysisColsMeta(tabKey) : [];
+      const inputs = document.querySelectorAll('#edit-modal-body input[data-edit-key]');
+
+      inputs.forEach(inp => {
+        const k = inp.dataset.editKey;
+        const idx = t.colKeys.indexOf(k);
+        const hName = t.headers[idx] || '';
+        const raw = inp.value;
+
+        if (isAnalise) {
+          const meta = colsMeta.find(m => m.key === k);
+          if (raw.trim().toUpperCase() === '#N/D') row[k] = '#N/D';
+          else if (raw.trim() === '') row[k] = '';
+          else if (meta && meta.type !== 'text') row[k] = parsePtNumber(raw);
+          else row[k] = raw;
+        } else if (isMoneyColumnName(hName) && raw.trim() !== '') {
+          row[k] = parsePtNumber(raw);
+        } else {
+          row[k] = raw;
+        }
+      });
+
+      closeEditModal();
+      applyFilters(tabKey);
+      renderActiveTab();
+    }
+
+    (function initDraggableModal() {
+      const modal = document.getElementById('edit-modal');
+      const header = document.getElementById('edit-modal-header');
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      header.addEventListener('mousedown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true;
+        const rect = modal.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const x = Math.max(0, Math.min(window.innerWidth - 120, e.clientX - offsetX));
+        const y = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - offsetY));
+        modal.style.left = x + 'px';
+        modal.style.top = y + 'px';
+      });
+
+      window.addEventListener('mouseup', () => { dragging = false; });
+    })();
+
+    /* ============================================================================
+       EXPORTAÇÃO PARA EXCEL (.XLSX) — LAYOUT EXATO NAS ÁREAS DE ANÁLISE
+       ============================================================================ */
+    function exportCurrentTabToExcel() {
+      const tabKey = state.activeTab;
+      const t = state.tabs[tabKey];
+      if (t.filteredRows.length === 0) {
+        alert('Não há dados na tabela para exportar.');
+        return;
+      }
+
+      if (tabKey === 'analise') {
+        exportAnaliseContEduFormattedExcel(t.filteredRows);
+        return;
+      }
+      if (tabKey === 'analise_banco') {
+        exportAnaliseBancoFormattedExcel(t.filteredRows);
+        return;
+      }
+      if (tabKey === 'analise_backup') {
+        exportAnaliseBackupFormattedExcel(t.filteredRows);
+        return;
+      }
+
+      const visibleCols = t.colKeys
+        .map((k, idx) => ({ key: k, header: t.headers[idx] }))
+        .filter(c => t.visibleCols[c.key] !== false);
+
+      const exportRows = t.filteredRows.map(r => {
+        const obj = {};
+        visibleCols.forEach(vc => {
+          obj[vc.header] = r[vc.key] ?? '';
+        });
+        return obj;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, TAB_META[tabKey].title.slice(0, 31));
+      XLSX.writeFile(wb, `${TAB_META[tabKey].title.replace(/\s+/g, '_')}.xlsx`);
+    }
+
+    function getExcelStyles() {
+      const thinBorder = {
+        top:    { style: 'thin', color: { rgb: '808080' } },
+        bottom: { style: 'thin', color: { rgb: '808080' } },
+        left:   { style: 'thin', color: { rgb: '808080' } },
+        right:  { style: 'thin', color: { rgb: '808080' } }
+      };
+      const dataBorder = {
+        top:    { style: 'thin', color: { rgb: 'D9D9D9' } },
+        bottom: { style: 'thin', color: { rgb: 'D9D9D9' } },
+        left:   { style: 'thin', color: { rgb: 'D9D9D9' } },
+        right:  { style: 'thin', color: { rgb: 'D9D9D9' } }
+      };
+
+      return {
+        stGroupCont: {
+          font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: 'FFE699' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: thinBorder
+        },
+        stGroupBanco: {
+          font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: 'D9E1F2' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: thinBorder
+        },
+        stGroupGer: {
+          font: { name: 'Calibri', sz: 13, bold: true, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: '92D050' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: thinBorder
+        },
+        stSubPeach: {
+          font: { name: 'Calibri', sz: 12, bold: false, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: 'F8CBAD' } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+          border: thinBorder
+        },
+        stSubBancoGold: {
+          font: { name: 'Calibri', sz: 12, bold: false, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: 'FFC000' } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+          border: thinBorder
+        },
+        stSubGerDiff: {
+          font: { name: 'Calibri', sz: 11, bold: false, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: 'B4C6E7' } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+          border: thinBorder
+        },
+        stCode: {
+          font: { name: 'Calibri', sz: 11, color: { rgb: '000000' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: dataBorder
+        },
+        stMoney: {
+          font: { name: 'Calibri', sz: 11, color: { rgb: '000000' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0.00',
+          border: dataBorder
+        },
+        stMoneyNeg: {
+          font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '9C0006' } },
+          fill: { fgColor: { rgb: 'FFC7CE' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0.00',
+          border: dataBorder
+        },
+        stInt: {
+          font: { name: 'Calibri', sz: 11, color: { rgb: '000000' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0',
+          border: dataBorder
+        },
+        stEmptyCell: {
+          font: { name: 'Calibri', sz: 11, color: { rgb: '000000' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: dataBorder
+        }
+      };
+    }
+
+    // Empurra o Excel já montado 6 colunas para a direita e escreve, no início,
+    // NTE, Município, Cód. SEC., Unidade Escolar e Diretor (+ 1 coluna separadora)
+    function addInfoColumnsToExcel(ws, rows) {
+      const S = getExcelStyles();
+      const N = 6;
+      const oldKeys = Object.keys(ws).filter(k => k[0] !== '!');
+      const moved = {};
+      oldKeys.forEach(k => {
+        const c = XLSX.utils.decode_cell(k);
+        moved[XLSX.utils.encode_cell({ r: c.r, c: c.c + N })] = ws[k];
+        delete ws[k];
+      });
+      Object.assign(ws, moved);
+
+      (ws['!merges'] || []).forEach(m => { m.s.c += N; m.e.c += N; });
+      ws['!merges'] = (ws['!merges'] || []).concat([{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }]);
+      ws['!cols'] = [{ wch: 8 }, { wch: 20 }, { wch: 16 }, { wch: 42 }, { wch: 30 }, { wch: 3.5 }].concat(ws['!cols'] || []);
+
+      const ref = XLSX.utils.decode_range(ws['!ref']);
+      ref.s.c = 0;
+      ref.e.c += N;
+      ws['!ref'] = XLSX.utils.encode_range(ref);
+
+      const heads = ['NTE', 'município', 'cód. sec.', 'unidade escolar', 'diretor'];
+      ws['A1'] = { v: 'dados da unidade escolar', t: 's', s: S.stGroupBanco };
+      for (let c = 1; c < 5; c++) ws[XLSX.utils.encode_cell({ r: 0, c })] = { v: '', t: 's', s: S.stGroupBanco };
+      heads.forEach((h, c) => { ws[XLSX.utils.encode_cell({ r: 1, c })] = { v: h, t: 's', s: S.stSubGerDiff }; });
+
+      const keys = ['info_nte', 'info_mun', 'info_cod', 'info_escola', 'info_diretor'];
+      rows.forEach((r, i) => {
+        keys.forEach((k, c) => {
+          ws[XLSX.utils.encode_cell({ r: i + 2, c })] = { v: String(r[k] ?? ''), t: 's', s: S.stCode };
+        });
+      });
+    }
+
+    function exportAnaliseContEduFormattedExcel(rows) {
+      const ws = {};
+      const S = getExcelStyles();
+
+      ws['A1'] = { v: 'dados pelo cod sec  ContEdu', t: 's', s: S.stGroupCont };
+      ws['B1'] = { v: '', t: 's', s: S.stGroupCont };
+      ws['C1'] = { v: '', t: 's', s: S.stGroupCont };
+
+      ws['E1'] = { v: 'banco', t: 's', s: S.stGroupBanco };
+      ws['F1'] = { v: '', t: 's', s: S.stGroupBanco };
+
+      ws['H1'] = { v: 'dados pelo cod sec  GERADOR', t: 's', s: S.stGroupGer };
+      ws['I1'] = { v: '', t: 's', s: S.stGroupGer };
+      ws['J1'] = { v: '', t: 's', s: S.stGroupGer };
+
+      ws['A2'] = { v: 'cod sec', t: 's', s: S.stSubPeach };
+      ws['B2'] = { v: 'valor total', t: 's', s: S.stSubPeach };
+      ws['C2'] = { v: 'quant', t: 's', s: S.stSubPeach };
+
+      ws['E2'] = { v: 'valor implantado', t: 's', s: S.stSubBancoGold };
+      ws['F2'] = { v: 'difer: contEdu', t: 's', s: S.stSubBancoGold };
+
+      ws['H2'] = { v: 'valor total', t: 's', s: S.stSubPeach };
+      ws['I2'] = { v: 'quant', t: 's', s: S.stSubPeach };
+      ws['J2'] = { v: 'difer: gerador - contEdu', t: 's', s: S.stSubGerDiff };
+
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+        { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+        { s: { r: 0, c: 7 }, e: { r: 0, c: 9 } }
+      ];
+
+      rows.forEach((r, idx) => {
+        const rowNum = idx + 3;
+        ws['A' + rowNum] = { v: String(r.cod_sec ?? ''), t: 's', s: S.stCode };
+        ws['B' + rowNum] = { v: Number(r.cont_valor) || 0, t: 'n', s: S.stMoney };
+        ws['C' + rowNum] = { v: Math.round(Number(r.cont_qtd) || 0), t: 'n', s: S.stInt };
+
+        if (r.banco_imp === '#N/D' || r.banco_imp === null || r.banco_imp === undefined || r.banco_imp === '') {
+          ws['E' + rowNum] = { v: '#N/D', t: 's', s: S.stEmptyCell };
+          ws['F' + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+        } else {
+          ws['E' + rowNum] = { v: Number(r.banco_imp) || 0, t: 'n', s: S.stMoney };
+          const bDiff = Number(r.banco_diff) || 0;
+          if (Math.abs(bDiff) < 0.0001) {
+            ws['F' + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+          } else {
+            ws['F' + rowNum] = { v: bDiff, t: 'n', s: bDiff < -0.0001 ? S.stMoneyNeg : S.stMoney };
+          }
+        }
+
+        ws['H' + rowNum] = { v: Number(r.ger_valor) || 0, t: 'n', s: S.stMoney };
+        ws['I' + rowNum] = { v: Math.round(Number(r.ger_qtd) || 0), t: 'n', s: S.stInt };
+        const gDiff = Number(r.ger_diff) || 0;
+        ws['J' + rowNum] = { v: gDiff, t: 'n', s: gDiff < -0.0001 ? S.stMoneyNeg : S.stMoney };
+      });
+
+      const lastRow = rows.length + 2;
+      ws['!ref'] = `A1:J${lastRow}`;
+      ws['!cols'] = [
+        { wch: 13 }, { wch: 18 }, { wch: 12 }, { wch: 3.5 },
+        { wch: 20 }, { wch: 18 }, { wch: 3.5 },
+        { wch: 18 }, { wch: 12 }, { wch: 22 }
+      ];
+      ws['!rows'] = [{ hpt: 28 }, { hpt: 32 }];
+
+      addInfoColumnsToExcel(ws, rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Analise_Receita_ContEdu');
+      XLSX.writeFile(wb, 'Area_Analise_Receita_ContEdu.xlsx');
+    }
+
+    function exportAnaliseBancoFormattedExcel(rows) {
+      const ws = {};
+      const S = getExcelStyles();
+      const bMode = state.keyMode.analise_banco;
+      const bKeyCol = KEY_MODES[bMode].colKey;
+
+      ws['A1'] = { v: bMode === 'cartao' ? 'dados pelo cartao  BANCO' : 'dados pelo cod sec  BANCO', t: 's', s: S.stGroupBanco };
+      ws['B1'] = { v: '', t: 's', s: S.stGroupBanco };
+      ws['C1'] = { v: '', t: 's', s: S.stGroupBanco };
+
+      ws['E1'] = { v: 'ContEdu (via Cód. SEC)', t: 's', s: S.stGroupCont };
+      ws['F1'] = { v: '', t: 's', s: S.stGroupCont };
+
+      ws['H1'] = { v: 'dados BACKUP / GERADOR', t: 's', s: S.stGroupGer };
+      ws['I1'] = { v: '', t: 's', s: S.stGroupGer };
+      ws['J1'] = { v: '', t: 's', s: S.stGroupGer };
+
+      ws['A2'] = { v: bMode === 'cartao' ? 'cartão' : 'cód. sec.', t: 's', s: S.stSubBancoGold };
+      ws['B2'] = { v: 'valor implantado', t: 's', s: S.stSubBancoGold };
+      ws['C2'] = { v: 'quant', t: 's', s: S.stSubBancoGold };
+
+      ws['E2'] = { v: 'valor total', t: 's', s: S.stSubPeach };
+      ws['F2'] = { v: 'difer: contEdu - banco', t: 's', s: S.stSubPeach };
+
+      ws['H2'] = { v: 'valor total', t: 's', s: S.stSubPeach };
+      ws['I2'] = { v: 'quant', t: 's', s: S.stSubPeach };
+      ws['J2'] = { v: 'difer: backup - banco', t: 's', s: S.stSubGerDiff };
+
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+        { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+        { s: { r: 0, c: 7 }, e: { r: 0, c: 9 } }
+      ];
+
+      rows.forEach((r, idx) => {
+        const rowNum = idx + 3;
+        ws['A' + rowNum] = { v: String(r[bKeyCol] ?? ''), t: 's', s: S.stCode };
+        ws['B' + rowNum] = { v: Number(r.banco_imp) || 0, t: 'n', s: S.stMoney };
+        ws['C' + rowNum] = { v: Math.round(Number(r.banco_qtd) || 0), t: 'n', s: S.stInt };
+
+        if (r.cont_valor === '#N/D' || r.cont_valor === null || r.cont_valor === undefined || r.cont_valor === '') {
+          ws['E' + rowNum] = { v: '#N/D', t: 's', s: S.stEmptyCell };
+          ws['F' + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+        } else {
+          ws['E' + rowNum] = { v: Number(r.cont_valor) || 0, t: 'n', s: S.stMoney };
+          const cDiff = Number(r.cont_diff) || 0;
+          if (Math.abs(cDiff) < 0.0001) {
+            ws['F' + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+          } else {
+            ws['F' + rowNum] = { v: cDiff, t: 'n', s: cDiff < -0.0001 ? S.stMoneyNeg : S.stMoney };
+          }
+        }
+
+        ws['H' + rowNum] = { v: Number(r.ger_valor) || 0, t: 'n', s: S.stMoney };
+        ws['I' + rowNum] = { v: Math.round(Number(r.ger_qtd) || 0), t: 'n', s: S.stInt };
+        const gDiff = Number(r.ger_diff) || 0;
+        ws['J' + rowNum] = { v: gDiff, t: 'n', s: gDiff < -0.0001 ? S.stMoneyNeg : S.stMoney };
+      });
+
+      const lastRow = rows.length + 2;
+      ws['!ref'] = `A1:J${lastRow}`;
+      ws['!cols'] = [
+        { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 3.5 },
+        { wch: 18 }, { wch: 20 }, { wch: 3.5 },
+        { wch: 18 }, { wch: 12 }, { wch: 22 }
+      ];
+      ws['!rows'] = [{ hpt: 28 }, { hpt: 32 }];
+
+      addInfoColumnsToExcel(ws, rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Analise_pelo_Banco');
+      XLSX.writeFile(wb, 'Area_Analise_pelo_Banco.xlsx');
+    }
+
+    function exportAnaliseBackupFormattedExcel(rows) {
+      const ws = {};
+      const S = getExcelStyles();
+      const mode = state.keyMode.analise_backup;
+      const keyCol = KEY_MODES[mode].colKey;
+      const isCard = mode === 'cartao';
+
+      // Linha 1: grupos  (A-D Backup | E espaço | F-H ContEdu | I espaço | J-L Banco)
+      ws['A1'] = { v: isCard ? 'dados pelo cartao  BACKUP / GERADOR' : 'dados pelo cod sec  BACKUP / GERADOR', t: 's', s: S.stGroupGer };
+      ['B1', 'C1', 'D1'].forEach(a => { ws[a] = { v: '', t: 's', s: S.stGroupGer }; });
+      ws['F1'] = { v: isCard ? 'ContEdu (via Cód. SEC)' : 'ContEdu (pelo Cód. SEC)', t: 's', s: S.stGroupCont };
+      ['G1', 'H1'].forEach(a => { ws[a] = { v: '', t: 's', s: S.stGroupCont }; });
+      ws['J1'] = { v: isCard ? 'BANCO (pelo cartão)' : 'BANCO (pelo cód. sec.)', t: 's', s: S.stGroupBanco };
+      ['K1', 'L1'].forEach(a => { ws[a] = { v: '', t: 's', s: S.stGroupBanco }; });
+
+      // Linha 2: subtítulos
+      ws['A2'] = { v: isCard ? 'cartão' : 'cód. sec.', t: 's', s: S.stSubBancoGold };
+      ws['B2'] = { v: 'valor', t: 's', s: S.stSubBancoGold };
+      ws['C2'] = { v: 'quant', t: 's', s: S.stSubBancoGold };
+      ws['D2'] = { v: isCard ? 'total do cartão' : 'total do cód. sec.', t: 's', s: S.stSubBancoGold };
+      ws['F2'] = { v: 'valor total', t: 's', s: S.stSubPeach };
+      ws['G2'] = { v: 'quant', t: 's', s: S.stSubPeach };
+      ws['H2'] = { v: 'difer: contEdu - backup', t: 's', s: S.stSubGerDiff };
+      ws['J2'] = { v: 'valor implantado', t: 's', s: S.stSubPeach };
+      ws['K2'] = { v: 'quant', t: 's', s: S.stSubPeach };
+      ws['L2'] = { v: 'difer: banco - backup', t: 's', s: S.stSubGerDiff };
+
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+        { s: { r: 0, c: 5 }, e: { r: 0, c: 7 } },
+        { s: { r: 0, c: 9 }, e: { r: 0, c: 11 } }
+      ];
+
+      const isND = (v) => v === '#N/D' || v === null || v === undefined || v === '';
+      const putSecondary = (colVal, colQtd, colDiff, rowNum, valRaw, qtdRaw, diffRaw) => {
+        if (isND(valRaw)) {
+          ws[colVal + rowNum]  = { v: '#N/D', t: 's', s: S.stEmptyCell };
+          ws[colQtd + rowNum]  = { v: '#N/D', t: 's', s: S.stEmptyCell };
+          ws[colDiff + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+        } else {
+          ws[colVal + rowNum] = { v: Number(valRaw) || 0, t: 'n', s: S.stMoney };
+          ws[colQtd + rowNum] = { v: Math.round(Number(qtdRaw) || 0), t: 'n', s: S.stInt };
+          const d = Number(diffRaw) || 0;
+          if (Math.abs(d) < 0.0001) {
+            ws[colDiff + rowNum] = { v: '', t: 's', s: S.stEmptyCell };
+          } else {
+            ws[colDiff + rowNum] = { v: d, t: 'n', s: d < -0.0001 ? S.stMoneyNeg : S.stMoney };
+          }
+        }
+      };
+
+      rows.forEach((r, idx) => {
+        const rowNum = idx + 3;
+        const gv = Number(r.ger_valor) || 0;
+        ws['A' + rowNum] = { v: String(r[keyCol] ?? ''), t: 's', s: S.stCode };
+        ws['B' + rowNum] = { v: gv, t: 'n', s: gv < -0.0001 ? S.stMoneyNeg : S.stMoney };
+        ws['C' + rowNum] = { v: Math.round(Number(r.ger_qtd) || 0), t: 'n', s: S.stInt };
+        ws['D' + rowNum] = { v: Number(r.ger_total) || 0, t: 'n', s: S.stMoney };
+        putSecondary('F', 'G', 'H', rowNum, r.cont_valor, r.cont_qtd, r.cont_diff);
+        putSecondary('J', 'K', 'L', rowNum, r.banco_imp, r.banco_qtd, r.banco_diff);
+      });
+
+      const lastRow = rows.length + 2;
+      ws['!ref'] = `A1:L${lastRow}`;
+      ws['!cols'] = [
+        { wch: 20 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 3.5 },
+        { wch: 18 }, { wch: 10 }, { wch: 24 }, { wch: 3.5 },
+        { wch: 18 }, { wch: 10 }, { wch: 22 }
+      ];
+      ws['!rows'] = [{ hpt: 28 }, { hpt: 32 }];
+
+      addInfoColumnsToExcel(ws, rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Analise_pelo_Backup');
+      XLSX.writeFile(wb, 'Area_Analise_pelo_Backup_Gerador.xlsx');
+    }
+
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('filter-popover');
+      if (pop.classList.contains('open') && !pop.contains(e.target) && !e.target.closest('.funnel-btn')) {
+        closeFilterPopover();
+      }
+      const colWrapper = document.querySelector('.col-manager-wrapper');
+      if (colWrapper && !colWrapper.contains(e.target)) {
+        document.getElementById('col-dropdown').classList.remove('open');
+      }
+    });
+
+    // Renderização inicial
+    switchTab('saldo');
+  </script>
+</body>
+</html>
